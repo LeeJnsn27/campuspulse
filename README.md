@@ -64,29 +64,26 @@ php artisan serve
 php artisan test
 ```
 
-## Usage
-
-```php
-use App\Helpers\PrivacyHelper;
-
-$hash = PrivacyHelper::hashEmail('student@campus.edu'); // store this only
-PrivacyHelper::verifyEmail('student@campus.edu', $hash); // true
-```
-
 ## Project Structure
+
+> Status: planning phase. Only `docs/` exists; the Laravel app will be generated at the repo root once the architecture is approved.
 
 ```
 campuspulse/
-├── app/
-│   ├── Helpers/
-│   │   └── PrivacyHelper.php   # HMAC-SHA256 email hashing (RA 10173)
-│   ├── Http/Controllers/
-│   └── Models/
-├── database/migrations/
-├── resources/views/
-├── routes/web.php
-├── tests/
-│   └── Unit/PrivacyHelperTest.php
+├── docs/        # architecture, specs (SDD), ADRs, data-privacy notes
+└── README.md
+```
+
+Planned layout after Laravel scaffolding:
+
+```
+campuspulse/
+├── app/         # Models, Http, Helpers (PrivacyHelper)
+├── database/    # migrations, seeders
+├── resources/   # views
+├── routes/
+├── tests/       # Unit, Feature
+├── docs/
 ├── .env.example
 └── composer.json
 ```
