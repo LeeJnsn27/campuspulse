@@ -1,24 +1,35 @@
-/vendor
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
+
+# Environment and secrets
 .env
-.env.backup
-.env.production
-.phpunit.result.cache
-.phpunit.cache
-Homestead.json
-Homestead.yaml
+.env.*
+!.env.example
 auth.json
-npm-debug.log
-yarn-error.log
-/.idea
-/.vscode
-/.fleet
-/.nova
-/.zed
+
+# Composer dependencies
+/vendor/
+
+# Node dependencies and build output
+/node_modules/
+/public/build/
+/public/hot/
+
+# IDE settings
+/.idea/
+/.vscode/
+/.fleet/
+/.nova/
+/.zed/
+
+# Operating system files
 .DS_Store
 Thumbs.db
+
+# Logs and debugging
+npm-debug.log*
+yarn-error.log*
+.phpunit.result.cache
+.phpunit.cache
+
+# Local temporary files
+*.log
+*.tmp
