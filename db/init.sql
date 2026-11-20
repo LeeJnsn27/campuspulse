@@ -59,6 +59,8 @@ CREATE TABLE users (
     email_hash VARCHAR(64) NOT NULL UNIQUE
         CHECK (email_hash ~ '^[0-9a-f]{64}$'),
 
+    password_hash VARCHAR(255) NOT NULL,
+
     role VARCHAR(20) NOT NULL DEFAULT 'student'
         CHECK (role IN ('student', 'counselor', 'admin')),
 
@@ -71,6 +73,7 @@ CREATE TABLE users (
 
 CREATE INDEX idx_users_role_status
     ON users (role, status);
+
 
 
 -- ============================================================
