@@ -15,6 +15,7 @@ api_response(
     [
         'user' => [
             'id' => $user['id'],
+            'display_name' => $user['display_name'],
             'email' => $user['email'],
             'role' => $user['role']
         ],

@@ -21,7 +21,7 @@ if (!is_string($email) || !is_string($password)) {
 $email = strtolower(trim($email));
 
 $stmt = $pdo->prepare(
-    'SELECT id, email, password_hash, role, status
+    'SELECT id, display_name, email, password_hash, role, status
      FROM users
      WHERE email = :email'
 );
@@ -62,6 +62,7 @@ api_response(
     [
         'user' => [
             'id' => $user['id'],
+            'display_name' => $user['display_name'],
             'email' => $user['email'],
             'role' => $user['role']
         ],

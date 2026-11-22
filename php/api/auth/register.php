@@ -11,14 +11,32 @@ require_csrf_token();
 
 $data = get_json_input();
 
+$displayName = require_field($data, 'display_name');
 $email = require_field($data, 'email');
 $password = require_field($data, 'password');
 
-if (!is_string($email) || !is_string($password)) {
+if (
+    !is_string($displayName) ||
+    !is_string($email) ||
+    !is_string($password)
+) {
     api_response(false, 'Invalid input.', null, 422);
 }
 
+$displayName = trim($displayName);
 $email = strtolower(trim($email));
+
+if (
+    $displayName === '' ||
+    strlen($displayName) > 150
+) {
+    api_response(
+        false,
+        'Display name must be between 1 and 150 characters.',
+        null,
+        422
+    );
+}
 
 if (strlen($email) > 255 || !validate_email($email)) {
     api_response(false, 'Please provide a valid email address.', null, 422);
@@ -36,13 +54,14 @@ if (!validate_password($password, 8)) {
 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
 $stmt = $pdo->prepare(
-    'INSERT INTO users (email, password_hash, role)
-     VALUES (:email, :password_hash, :role)
-     RETURNING id, email, role, status, created_at'
+    'INSERT INTO users (display_name, email, password_hash, role)
+     VALUES (:display_name, :email, :password_hash, :role)
+     RETURNING id, display_name, email, role, status, created_at'
 );
 
 try {
     $stmt->execute([
+        'display_name' => $displayName,
         'email' => $email,
         'password_hash' => $passwordHash,
         'role' => 'student'

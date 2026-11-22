@@ -55,7 +55,7 @@ function get_authenticated_user(PDO $pdo): ?array
     }
 
     $stmt = $pdo->prepare(
-        'SELECT id, email, role, status
+        'SELECT id, display_name, email, role, status
          FROM users
          WHERE id = :id'
     );
