@@ -26,6 +26,26 @@ set_exception_handler(function (Throwable $exception): void {
 // Load application configuration.
 require_once dirname(__DIR__, 2) . '/config/app.php';
 
+// Configure PHP sessions.
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+
+$isSecure = isset($_SERVER['HTTPS'])
+    && $_SERVER['HTTPS'] !== 'off';
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $isSecure,
+    'httponly' => true,
+    'samesite' => 'Lax'
+]);
+
+// Start or resume the user's session.
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
 // Load PostgreSQL PDO connection.
 require_once dirname(__DIR__, 2) . '/config/database.php';
 
