@@ -71,9 +71,15 @@
     }, 1350);
   }
 
-  // Restore saved theme & anonymous ID if present
+  // Restore saved theme, page transition & anonymous ID if present
   const savedTheme = localStorage.getItem(THEME_KEY) || "light";
   applyTheme(savedTheme);
+  document.body.classList.add("page-transition-in");
+
+  window.addEventListener("pageshow", () => {
+    document.body.classList.remove("page-transition-out");
+    document.body.classList.add("page-transition-in");
+  });
 
   const existingAnon = localStorage.getItem(ANON_KEY);
   if (existingAnon) {
@@ -364,7 +370,16 @@
     btn.addEventListener("click", () => {
       const target = btn.getAttribute("data-nav");
       if (routes[target]) {
-        window.location.href = routes[target];
+        const prefersReduced = document.documentElement.classList.contains("reduce-motion");
+        if (prefersReduced) {
+          window.location.href = routes[target];
+          return;
+        }
+        document.body.classList.remove("page-transition-in");
+        document.body.classList.add("page-transition-out");
+        setTimeout(() => {
+          window.location.href = routes[target];
+        }, 130);
       } else {
         alert(`"${btn.textContent.trim()}" view will be added next.`);
       }
@@ -1307,4 +1322,172 @@
     fetchCsrfToken().catch(() => {});
     loadSessions();
   }
+
+  (function initGlobalSignOutAndA11y() {
+  const A11Y_KEY = "campulse_accessibility";
+  const defaultA11y = {
+    highContrast: false,
+    largeText: false,
+    screenReader: true,
+    reduceMotion: false,
+  };
+
+  function getSavedA11y() {
+    try {
+      const raw = localStorage.getItem(A11Y_KEY);
+      if (!raw) return { ...defaultA11y };
+      return { ...defaultA11y, ...JSON.parse(raw) };
+    } catch {
+      return { ...defaultA11y };
+    }
+  }
+
+  function applyScreenReaderHints(enabled) {
+    const mainEl = document.querySelector("main");
+    const liveRegionId = "campulseSrLiveRegion";
+    let liveRegion = document.getElementById(liveRegionId);
+
+    if (enabled) {
+      if (mainEl) {
+        mainEl.setAttribute("role", "main");
+        if (!mainEl.hasAttribute("aria-label")) {
+          mainEl.setAttribute("aria-label", document.title || "Main content");
+        }
+      }
+      document.querySelectorAll("button, a, input, select, textarea").forEach((el) => {
+        if (!el.hasAttribute("aria-label") && el.getAttribute("title")) {
+          el.setAttribute("aria-label", el.getAttribute("title"));
+        }
+      });
+      if (!liveRegion) {
+        liveRegion = document.createElement("div");
+        liveRegion.id = liveRegionId;
+        liveRegion.setAttribute("aria-live", "polite");
+        liveRegion.setAttribute("aria-atomic", "true");
+        liveRegion.style.position = "sr-only";
+        liveRegion.style.cssText =
+          "position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;";
+        document.body.appendChild(liveRegion);
+      }
+    } else if (liveRegion) {
+      liveRegion.remove();
+    }
+  }
+
+  function applyA11ySettings(settings) {
+    document.documentElement.classList.toggle("high-contrast", Boolean(settings.highContrast));
+    document.documentElement.classList.toggle("large-text", Boolean(settings.largeText));
+    document.documentElement.classList.toggle("reduce-motion", Boolean(settings.reduceMotion));
+    document.documentElement.setAttribute("data-screen-reader", settings.screenReader ? "on" : "off");
+    applyScreenReaderHints(Boolean(settings.screenReader));
+  }
+
+  // Apply on every page immediately
+  const initialSettings = getSavedA11y();
+  applyA11ySettings(initialSettings);
+
+  // Wire Sign Out button across all pages
+  const signOutButtons = document.querySelectorAll("#btnSignOut");
+  signOutButtons.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        let csrfToken = "";
+        try {
+          const csrfRes = await fetch("/php/api/auth/csrf.php", {
+            method: "GET",
+            credentials: "include",
+          });
+          const csrfData = await csrfRes.json().catch(() => ({}));
+          csrfToken = csrfData?.data?.csrf_token || csrfData?.csrf_token || "";
+        } catch {
+          // Proceed with logout request even if CSRF fetch fails
+        }
+
+        await fetch("/php/api/auth/logout.php", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+          },
+          credentials: "include",
+        }).catch(() => {});
+      } finally {
+        localStorage.removeItem("campulse_display_name");
+        const loginUrl = window.location.pathname.includes("/public/pages/")
+          ? "../auth/login.php"
+          : "/public/pages/auth/login.php";
+
+        if (document.documentElement.classList.contains("reduce-motion")) {
+          window.location.href = loginUrl;
+        } else {
+          document.body.classList.remove("page-transition-in");
+          document.body.classList.add("page-transition-out");
+          setTimeout(() => {
+            window.location.href = loginUrl;
+          }, 130);
+        }
+      }
+    });
+  });
+
+  // Wire Accessibility page controls if present
+  const btnSave = document.getElementById("btnSaveAccessibility");
+  const toggleContrast = document.getElementById("toggleHighContrast");
+  const toggleText = document.getElementById("toggleLargeText");
+  const toggleReader = document.getElementById("toggleScreenReader");
+  const toggleMotion = document.getElementById("toggleReduceMotion");
+  const feedback = document.getElementById("a11ySaveFeedback");
+
+  if (!btnSave || !toggleContrast || !toggleText || !toggleReader || !toggleMotion) return;
+
+  function syncStateLabels() {
+    const cLbl = document.getElementById("labelHighContrast");
+    const tLbl = document.getElementById("labelLargeText");
+    const rLbl = document.getElementById("labelScreenReader");
+    const mLbl = document.getElementById("labelReduceMotion");
+    if (cLbl) cLbl.textContent = toggleContrast.checked ? "On" : "Off";
+    if (tLbl) tLbl.textContent = toggleText.checked ? "On" : "Off";
+    if (rLbl) rLbl.textContent = toggleReader.checked ? "On" : "Off";
+    if (mLbl) mLbl.textContent = toggleMotion.checked ? "On" : "Off";
+  }
+
+  toggleContrast.checked = Boolean(initialSettings.highContrast);
+  toggleText.checked = Boolean(initialSettings.largeText);
+  toggleReader.checked = Boolean(initialSettings.screenReader);
+  toggleMotion.checked = Boolean(initialSettings.reduceMotion);
+  syncStateLabels();
+
+  function previewCurrentToggles() {
+    syncStateLabels();
+    applyA11ySettings({
+      highContrast: toggleContrast.checked,
+      largeText: toggleText.checked,
+      screenReader: toggleReader.checked,
+      reduceMotion: toggleMotion.checked,
+    });
+  }
+
+  [toggleContrast, toggleText, toggleReader, toggleMotion].forEach((input) => {
+    input.addEventListener("change", previewCurrentToggles);
+  });
+
+  btnSave.addEventListener("click", () => {
+    const updated = {
+      highContrast: toggleContrast.checked,
+      largeText: toggleText.checked,
+      screenReader: toggleReader.checked,
+      reduceMotion: toggleMotion.checked,
+    };
+    localStorage.setItem(A11Y_KEY, JSON.stringify(updated));
+    applyA11ySettings(updated);
+    const liveRegion = document.getElementById("campulseSrLiveRegion");
+    if (liveRegion) {
+      liveRegion.textContent = "Accessibility preferences saved.";
+    }
+    if (feedback) {
+      feedback.textContent = "Accessibility settings saved.";
+    }
+  });
+})();
 })();
