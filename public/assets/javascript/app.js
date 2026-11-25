@@ -71,9 +71,15 @@
     }, 1350);
   }
 
-  // Restore saved theme & anonymous ID if present
+  // Restore saved theme, page transition & anonymous ID if present
   const savedTheme = localStorage.getItem(THEME_KEY) || "light";
   applyTheme(savedTheme);
+  document.body.classList.add("page-transition-in");
+
+  window.addEventListener("pageshow", () => {
+    document.body.classList.remove("page-transition-out");
+    document.body.classList.add("page-transition-in");
+  });
 
   const existingAnon = localStorage.getItem(ANON_KEY);
   if (existingAnon) {
@@ -127,7 +133,7 @@
 
   if (btnContinueStudent) {
     btnContinueStudent.addEventListener("click", () => {
-      window.location.href = "../student/forum.html";
+      window.location.href = "../student/forum.php";
     });
   }
 
@@ -138,84 +144,99 @@
   }
 
   (function initForumAndSidebar() {
-  const postsContainer = document.getElementById("postsContainer");
-  if (!postsContainer) return;
+    const postsContainer = document.getElementById("postsContainer");
+    if (!postsContainer) return;
 
-  const sidebar = document.getElementById("sidebar");
-  const btnCollapseSidebar = document.getElementById("btnCollapseSidebar");
-  const sidebarAnonId = document.getElementById("sidebarAnonId");
-  const btnSignOut = document.getElementById("btnSignOut");
+    const sidebar = document.getElementById("sidebar");
+    const btnCollapseSidebar = document.getElementById("btnCollapseSidebar");
+    const sidebarAnonId = document.getElementById("sidebarAnonId");
+    const btnSignOut = document.getElementById("btnSignOut");
 
-  const forumFeedView = document.getElementById("forumFeedView");
-  const forumDetailView = document.getElementById("forumDetailView");
-  const activePostCard = document.getElementById("activePostCard");
-  const repliesHeading = document.getElementById("repliesHeading");
-  const repliesContainer = document.getElementById("repliesContainer");
-  const btnBackToForum = document.getElementById("btnBackToForum");
-  const replyForm = document.getElementById("replyForm");
-  const replyInput = document.getElementById("replyInput");
+    const forumFeedView = document.getElementById("forumFeedView");
+    const forumDetailView = document.getElementById("forumDetailView");
+    const activePostCard = document.getElementById("activePostCard");
+    const repliesHeading = document.getElementById("repliesHeading");
+    const repliesContainer = document.getElementById("repliesContainer");
+    const btnBackToForum = document.getElementById("btnBackToForum");
+    const replyForm = document.getElementById("replyForm");
+    const replyInput = document.getElementById("replyInput");
 
-  const createPostModal = document.getElementById("createPostModal");
-  const btnOpenCreatePost = document.getElementById("btnOpenCreatePost");
-  const btnCancelPost = document.getElementById("btnCancelPost");
-  const createPostForm = document.getElementById("createPostForm");
+    const createPostModal = document.getElementById("createPostModal");
+    const btnOpenCreatePost = document.getElementById("btnOpenCreatePost");
+    const btnCancelPost = document.getElementById("btnCancelPost");
+    const createPostForm = document.getElementById("createPostForm");
 
-  const savedAnon = localStorage.getItem("campulse_anon_id");
-  if (savedAnon && sidebarAnonId) {
-    sidebarAnonId.textContent = savedAnon;
-  }
+    const savedAnon = localStorage.getItem("campulse_anon_id");
+    if (savedAnon && sidebarAnonId) {
+      sidebarAnonId.textContent = savedAnon;
+    }
 
-  let posts = [
-    {
-      id: "post-1",
-      tag: "ACADEMIC",
-      title: "How do you cope with back-to-back exams?",
-      body: "I have four exams in five days and I'm running on no sleep. I feel like I'm falling behind no matter how much I study. Any tips that actually worked for you?",
-      author: "Anon_4f2a",
-      time: "2 hrs ago",
-      replies: [
-        { author: "Anon_c3d1", time: "1 hr ago", text: "Short study blocks with real breaks helped me a lot. Protect at least 6 hours of sleep." },
-        { author: "Anon_77ab", time: "58 min ago", text: "You're not alone in this. Talking to a counselor before exam week really took the edge off." },
-        { author: "Anon_e902", time: "30 min ago", text: "Prioritize by exam weight and start with the hardest subject while you're freshest." },
-      ],
-    },
-    {
-      id: "post-2",
-      tag: "SOCIAL",
-      title: "Feeling lonely in a new dorm",
-      body: "Everyone seems to have a group already. How did you make friends in your first semester?",
-      author: "Anon_91c0",
-      time: "5 hrs ago",
-      replies: [],
-    },
-    {
-      id: "post-3",
-      tag: "FINANCIAL",
-      title: "Balancing a part-time job and coursework",
-      body: "Tuition is due and I'm picking up extra shifts. My grades are slipping. What would you do?",
-      author: "Anon_b7e3",
-      time: "Yesterday",
-      replies: [],
-    },
-    {
-      id: "post-4",
-      tag: "SLEEP",
-      title: "Anyone else struggling with a messed-up sleep schedule?",
-      body: "I keep falling asleep at 5 AM. Looking for routines that helped you reset.",
-      author: "Anon_20d8",
-      time: "2 days ago",
-      replies: [],
-    },
-  ];
+    let posts = [
+      {
+        id: "post-1",
+        tag: "ACADEMIC",
+        title: "How do you cope with back-to-back exams?",
+        body: "I have four exams in five days and I'm running on no sleep. I feel like I'm falling behind no matter how much I study. Any tips that actually worked for you?",
+        author: "Anon_4f2a",
+        time: "2 hrs ago",
+        replies: [
+          { author: "Anon_c3d1", time: "1 hr ago", text: "Short study blocks with real breaks helped me a lot. Protect at least 6 hours of sleep." },
+          { author: "Anon_77ab", time: "58 min ago", text: "You're not alone in this. Talking to a counselor before exam week really took the edge off." },
+          { author: "Anon_e902", time: "30 min ago", text: "Prioritize by exam weight and start with the hardest subject while you're freshest." },
+        ],
+      },
+      {
+        id: "post-2",
+        tag: "SOCIAL",
+        title: "Feeling lonely in a new dorm",
+        body: "Everyone seems to have a group already. How did you make friends in your first semester?",
+        author: "Anon_91c0",
+        time: "5 hrs ago",
+        replies: [],
+      },
+      {
+        id: "post-3",
+        tag: "FINANCIAL",
+        title: "Balancing a part-time job and coursework",
+        body: "Tuition is due and I'm picking up extra shifts. My grades are slipping. What would you do?",
+        author: "Anon_b7e3",
+        time: "Yesterday",
+        replies: [],
+      },
+      {
+        id: "post-4",
+        tag: "SLEEP",
+        title: "Anyone else struggling with a messed-up sleep schedule?",
+        body: "I keep falling asleep at 5 AM. Looking for routines that helped you reset.",
+        author: "Anon_20d8",
+        time: "2 days ago",
+        replies: [],
+      },
+    ];
 
-  let activePostId = null;
+    let activePostId = null;
 
-  function renderPosts() {
-    postsContainer.innerHTML = "";
-    posts.forEach((post) => {
-      const card = document.createElement("article");
-      card.className = "post-card";
-      card.innerHTML = `
+    function renderPosts() {
+      postsContainer.innerHTML = "";
+      posts.forEach((post) => {
+        const card = document.createElement("article");
+        card.className = "post-card";
+        card.innerHTML = `
+          <span class="tag-badge">${post.tag}</span>
+          <div class="post-title">${post.title}</div>
+          <div class="post-excerpt">${post.body}</div>
+          <div class="post-meta">
+            <span>${post.author} &nbsp;|&nbsp; ${post.time}</span>
+            <span>${post.replies.length} ${post.replies.length === 1 ? "reply" : "replies"}</span>
+          </div>
+        `;
+        card.addEventListener("click", () => openDiscussion(post.id));
+        postsContainer.appendChild(card);
+      });
+    }
+
+    function renderDiscussion(post) {
+      activePostCard.innerHTML = `
         <span class="tag-badge">${post.tag}</span>
         <div class="post-title">${post.title}</div>
         <div class="post-excerpt">${post.body}</div>
@@ -224,125 +245,111 @@
           <span>${post.replies.length} ${post.replies.length === 1 ? "reply" : "replies"}</span>
         </div>
       `;
-      card.addEventListener("click", () => openDiscussion(post.id));
-      postsContainer.appendChild(card);
-    });
-  }
 
-  function renderDiscussion(post) {
-    activePostCard.innerHTML = `
-      <span class="tag-badge">${post.tag}</span>
-      <div class="post-title">${post.title}</div>
-      <div class="post-excerpt">${post.body}</div>
-      <div class="post-meta">
-        <span>${post.author} &nbsp;|&nbsp; ${post.time}</span>
-        <span>${post.replies.length} ${post.replies.length === 1 ? "reply" : "replies"}</span>
-      </div>
-    `;
+      repliesHeading.textContent = `${post.replies.length} Anonymous ${post.replies.length === 1 ? "Reply" : "Replies"}`;
+      repliesContainer.innerHTML = "";
 
-    repliesHeading.textContent = `${post.replies.length} Anonymous ${post.replies.length === 1 ? "Reply" : "Replies"}`;
-    repliesContainer.innerHTML = "";
-
-    post.replies.forEach((reply) => {
-      const item = document.createElement("div");
-      item.className = "reply-card";
-      item.innerHTML = `
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">
-          <strong>${reply.author}</strong> &nbsp; ${reply.time}
-        </div>
-        <div style="font-size: 0.92rem;">${reply.text}</div>
-      `;
-      repliesContainer.appendChild(item);
-    });
-  }
-
-  function openDiscussion(postId) {
-    const found = posts.find((p) => p.id === postId);
-    if (!found) return;
-    activePostId = postId;
-    forumFeedView.hidden = true;
-    forumDetailView.hidden = false;
-    renderDiscussion(found);
-  }
-
-  function showFeed() {
-    activePostId = null;
-    forumDetailView.hidden = true;
-    forumFeedView.hidden = false;
-    renderPosts();
-  }
-
-  if (btnCollapseSidebar && sidebar) {
-    btnCollapseSidebar.addEventListener("click", () => {
-      sidebar.classList.toggle("collapsed");
-    });
-  }
-
-  if (btnSignOut) {
-    btnSignOut.addEventListener("click", () => {
-      window.location.href = "../auth/login.php";
-    });
-  }
-
-  if (btnOpenCreatePost && createPostModal) {
-    btnOpenCreatePost.addEventListener("click", () => {
-      createPostModal.classList.add("open");
-    });
-  }
-
-  if (btnCancelPost && createPostModal) {
-    btnCancelPost.addEventListener("click", () => {
-      createPostModal.classList.remove("open");
-    });
-  }
-
-  if (createPostForm) {
-    createPostForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const title = document.getElementById("postTitleInput").value.trim();
-      const body = document.getElementById("postBodyInput").value.trim();
-      const tag = document.getElementById("postTagSelect").value;
-      if (!title || !body) return;
-
-      posts.unshift({
-        id: `post-${Date.now()}`,
-        tag,
-        title,
-        body,
-        author: "Anon_new1",
-        time: "Just now",
-        replies: [],
+      post.replies.forEach((reply) => {
+        const item = document.createElement("div");
+        item.className = "reply-card";
+        item.innerHTML = `
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">
+            <strong>${reply.author}</strong> &nbsp; ${reply.time}
+          </div>
+          <div style="font-size: 0.92rem;">${reply.text}</div>
+        `;
+        repliesContainer.appendChild(item);
       });
+    }
 
-      createPostForm.reset();
-      createPostModal.classList.remove("open");
+    function openDiscussion(postId) {
+      const found = posts.find((p) => p.id === postId);
+      if (!found) return;
+      activePostId = postId;
+      forumFeedView.hidden = true;
+      forumDetailView.hidden = false;
+      renderDiscussion(found);
+    }
+
+    function showFeed() {
+      activePostId = null;
+      forumDetailView.hidden = true;
+      forumFeedView.hidden = false;
       renderPosts();
-    });
-  }
+    }
 
-  if (btnBackToForum) {
-    btnBackToForum.addEventListener("click", showFeed);
-  }
-
-  if (replyForm && replyInput) {
-    replyForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const text = replyInput.value.trim();
-      const post = posts.find((p) => p.id === activePostId);
-      if (!text || !post) return;
-
-      post.replies.push({
-        author: "Anon_you1",
-        time: "Just now",
-        text,
+    if (btnCollapseSidebar && sidebar) {
+      btnCollapseSidebar.addEventListener("click", () => {
+        sidebar.classList.toggle("collapsed");
       });
+    }
 
-      replyInput.value = "";
-      renderDiscussion(post);
-    });
-  }
+    if (btnSignOut) {
+      btnSignOut.addEventListener("click", () => {
+        window.location.href = "../auth/login.php";
+      });
+    }
 
-  renderPosts();
+    if (btnOpenCreatePost && createPostModal) {
+      btnOpenCreatePost.addEventListener("click", () => {
+        createPostModal.classList.add("open");
+      });
+    }
+
+    if (btnCancelPost && createPostModal) {
+      btnCancelPost.addEventListener("click", () => {
+        createPostModal.classList.remove("open");
+      });
+    }
+
+    if (createPostForm) {
+      createPostForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = document.getElementById("postTitleInput").value.trim();
+        const body = document.getElementById("postBodyInput").value.trim();
+        const tag = document.getElementById("postTagSelect").value;
+        if (!title || !body) return;
+
+        posts.unshift({
+          id: `post-${Date.now()}`,
+          tag,
+          title,
+          body,
+          author: "Anon_new1",
+          time: "Just now",
+          replies: [],
+        });
+
+        createPostForm.reset();
+        createPostModal.classList.remove("open");
+        renderPosts();
+      });
+    }
+
+    if (btnBackToForum) {
+      btnBackToForum.addEventListener("click", showFeed);
+    }
+
+    if (replyForm && replyInput) {
+      replyForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = replyInput.value.trim();
+        const post = posts.find((p) => p.id === activePostId);
+        if (!text || !post) return;
+
+        post.replies.push({
+          author: "Anon_you1",
+          time: "Just now",
+          text,
+        });
+
+        replyInput.value = "";
+        renderDiscussion(post);
+      });
+    }
+
+    renderPosts();
+  })();
 })();
 
 (function initSidebarNavigation() {
@@ -350,19 +357,29 @@
   if (!navButtons.length) return;
 
   const routes = {
-    forum: "forum.html",
-    book: "book-counselor.html",
-    schedule: "schedule.html",
-    preferences: "preferences.html",
-    faqs: "faqs.html",
-    accessibility: "accessibility.html",
+    chat: "chat.php",
+    forum: "forum.php",
+    book: "book-counselor.php",
+    schedule: "schedule.php",
+    preferences: "preferences.php",
+    faqs: "faqs.php",
+    accessibility: "accessibility.php",
   };
 
   navButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.getAttribute("data-nav");
       if (routes[target]) {
-        window.location.href = routes[target];
+        const prefersReduced = document.documentElement.classList.contains("reduce-motion");
+        if (prefersReduced) {
+          window.location.href = routes[target];
+          return;
+        }
+        document.body.classList.remove("page-transition-in");
+        document.body.classList.add("page-transition-out");
+        setTimeout(() => {
+          window.location.href = routes[target];
+        }, 130);
       } else {
         alert(`"${btn.textContent.trim()}" view will be added next.`);
       }
@@ -598,7 +615,7 @@
     });
 
     btnBackToSchedule.addEventListener("click", () => {
-      window.location.href = "schedule.html";
+      window.location.href = "schedule.php";
     });
 
     renderCalendar();
@@ -661,7 +678,7 @@
 
     if (btnBookNewSession) {
       btnBookNewSession.addEventListener("click", () => {
-        window.location.href = "book-counselor.html";
+        window.location.href = "book-counselor.php";
       });
     }
 
@@ -733,7 +750,7 @@
     localStorage.setItem(A11Y_KEY, JSON.stringify(settings));
     applyA11yClasses(settings);
     if (feedback) {
-      feedback.textContent = "Saved on this device (localStorage).";
+      feedback.textContent = "Accessibility settings saved.";
     }
   });
 })();
@@ -822,71 +839,6 @@
         item.classList.toggle("open");
       }
     });
-  });
-})();
-
-(function initAccessibilityPage() {
-  const btnSave = document.getElementById("btnSaveAccessibility");
-  const toggleContrast = document.getElementById("toggleHighContrast");
-  const toggleText = document.getElementById("toggleLargeText");
-  const toggleReader = document.getElementById("toggleScreenReader");
-  const toggleMotion = document.getElementById("toggleReduceMotion");
-  const feedback = document.getElementById("a11ySaveFeedback");
-
-  const A11Y_KEY = "campulse_accessibility";
-
-  function applyA11yClasses(settings) {
-    document.documentElement.classList.toggle("high-contrast", Boolean(settings.highContrast));
-    document.documentElement.classList.toggle("large-text", Boolean(settings.largeText));
-    document.documentElement.classList.toggle("reduce-motion", Boolean(settings.reduceMotion));
-  }
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(A11Y_KEY) || "null");
-    if (saved) applyA11yClasses(saved);
-  } catch {
-    // Ignore storage error
-  }
-
-  if (!btnSave || !toggleContrast || !toggleText || !toggleReader || !toggleMotion) return;
-
-  function syncLabels() {
-    document.getElementById("labelHighContrast").textContent = toggleContrast.checked ? "On" : "Off";
-    document.getElementById("labelLargeText").textContent = toggleText.checked ? "On" : "Off";
-    document.getElementById("labelScreenReader").textContent = toggleReader.checked ? "On" : "Off";
-    document.getElementById("labelReduceMotion").textContent = toggleMotion.checked ? "On" : "Off";
-  }
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(A11Y_KEY) || "null");
-    if (saved) {
-      toggleContrast.checked = Boolean(saved.highContrast);
-      toggleText.checked = Boolean(saved.largeText);
-      toggleReader.checked = saved.screenReader !== undefined ? Boolean(saved.screenReader) : true;
-      toggleMotion.checked = Boolean(saved.reduceMotion);
-    }
-  } catch {
-    // Ignore storage error
-  }
-
-  syncLabels();
-
-  [toggleContrast, toggleText, toggleReader, toggleMotion].forEach((input) => {
-    input.addEventListener("change", syncLabels);
-  });
-
-  btnSave.addEventListener("click", () => {
-    const settings = {
-      highContrast: toggleContrast.checked,
-      largeText: toggleText.checked,
-      screenReader: toggleReader.checked,
-      reduceMotion: toggleMotion.checked,
-    };
-    localStorage.setItem(A11Y_KEY, JSON.stringify(settings));
-    applyA11yClasses(settings);
-    if (feedback) {
-      feedback.textContent = "Accessibility settings saved.";
-    }
   });
 })();
 
@@ -1074,5 +1026,468 @@
 
   renderEscalations();
 })();
-})();
 
+(function initAuthAndChatApi() {
+  const API_BASE = "/php/api";
+  let cachedCsrfToken = "";
+
+  async function fetchCsrfToken(forceRefresh = false) {
+    if (cachedCsrfToken && !forceRefresh) {
+      return cachedCsrfToken;
+    }
+
+    const res = await fetch(`${API_BASE}/auth/csrf.php`, {
+      method: "GET",
+      credentials: "include",
+    });
+    const data = await res.json().catch(() => ({}));
+    const token = data?.data?.csrf_token || data?.csrf_token || "";
+
+    if (token) {
+      cachedCsrfToken = token;
+    }
+    return cachedCsrfToken;
+  }
+
+  function showBoxMessage(el, text, isError) {
+    if (!el) return;
+    el.style.display = "block";
+    el.textContent = text;
+    el.style.background = isError ? "#FEE2E2" : "#DCFCE7";
+    el.style.color = isError ? "#991B1B" : "#166534";
+  }
+
+  // Login Form -> POST /php/api/auth/login.php
+  const loginForm = document.getElementById("loginForm");
+  if (loginForm) {
+    const authMessage = document.getElementById("authMessage");
+    fetchCsrfToken().catch(() => {});
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      try {
+        const csrfToken = await fetchCsrfToken(true);
+        const res = await fetch(`${API_BASE}/auth/login.php`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+          },
+          credentials: "include",
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.ok === false || data.success === false) {
+          showBoxMessage(authMessage, data.message || "Invalid email or password.", true);
+          return;
+        }
+
+        if (data?.data?.csrf_token) {
+          cachedCsrfToken = data.data.csrf_token;
+        }
+
+        const user = data?.data?.user || {};
+        if (user.display_name) {
+          localStorage.setItem("campulse_display_name", user.display_name);
+        }
+
+        const role = (user.role || "student").toLowerCase();
+        window.location.href =
+          role === "counselor" || role === "admin"
+            ? "../counselor/dashboard.html"
+            : "../student/chat.php";
+      } catch {
+        showBoxMessage(authMessage, "Unable to reach login API. Check your server.", true);
+      }
+    });
+  }
+
+  // Register Form -> POST /php/api/auth/register.php
+  const registerForm = document.getElementById("registerForm");
+  if (registerForm) {
+    const registerMessage = document.getElementById("registerMessage");
+    fetchCsrfToken().catch(() => {});
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const displayName = (
+        document.getElementById("regDisplayName")?.value ||
+        document.getElementById("regName")?.value ||
+        ""
+      ).trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+      const confirmPassword = document.getElementById("regConfirmPassword").value;
+
+      if (password.length < 8) {
+        showBoxMessage(registerMessage, "Password must be at least 8 characters long.", true);
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showBoxMessage(registerMessage, "Passwords do not match.", true);
+        return;
+      }
+
+      try {
+        const csrfToken = await fetchCsrfToken(true);
+        const res = await fetch(`${API_BASE}/auth/register.php`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            display_name: displayName,
+            email,
+            password,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.ok === false || data.success === false) {
+          showBoxMessage(registerMessage, data.message || "Registration failed.", true);
+          return;
+        }
+
+        showBoxMessage(registerMessage, "Account created! Redirecting to sign in...", false);
+        setTimeout(() => {
+          window.location.href = "login.php";
+        }, 900);
+      } catch {
+        showBoxMessage(registerMessage, "Unable to reach registration API. Check your server.", true);
+      }
+    });
+  }
+
+  // AI Chat -> GET/POST chat/sessions.php, GET chat/messages.php, POST chat/send.php
+  const aiChatForm = document.getElementById("aiChatForm");
+  const aiChatMessages = document.getElementById("aiChatMessages");
+  if (aiChatForm && aiChatMessages) {
+    const aiChatInput = document.getElementById("aiChatInput");
+    const btnSendAiMessage = document.getElementById("btnSendAiMessage");
+    const sessionSelect = document.getElementById("chatSessionSelect");
+    const btnNewSession = document.getElementById("btnNewChatSession");
+
+    let currentSessionId = "";
+
+    function appendBubble(text, sender) {
+      const div = document.createElement("div");
+      div.className = `bubble ${sender === "student" || sender === "user" ? "bubble-user" : "bubble-bot"}`;
+      div.textContent = text;
+      aiChatMessages.appendChild(div);
+      aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+    }
+
+    async function loadSessions() {
+      if (!sessionSelect) return;
+      try {
+        const res = await fetch(`${API_BASE}/chat/sessions.php`, {
+          method: "GET",
+          credentials: "include",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) return;
+
+        const sessions = data?.data?.sessions || [];
+        sessionSelect.innerHTML = `<option value="">New Session</option>`;
+        sessions.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = String(s.id);
+          opt.textContent = `Session #${s.id} (${s.status || "active"})`;
+          sessionSelect.appendChild(opt);
+        });
+      } catch {
+        // Ignore if not yet authenticated or no sessions exist
+      }
+    }
+
+    async function loadMessages(sessionId) {
+      if (!sessionId) return;
+      try {
+        const res = await fetch(
+          `${API_BASE}/chat/messages.php?session_id=${encodeURIComponent(sessionId)}`,
+          {
+            method: "GET",
+            credentials: "include",
+          }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) return;
+
+        const msgs = data?.data?.messages || [];
+        aiChatMessages.innerHTML = "";
+        msgs.forEach((m) => {
+          appendBubble(m.message || "", m.sender || "assistant");
+        });
+      } catch {
+        // Ignore load error
+      }
+    }
+
+    async function createBackendSession() {
+      const csrfToken = await fetchCsrfToken();
+      const res = await fetch(`${API_BASE}/chat/sessions.php`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false || !data?.data?.session?.id) {
+        throw new Error(data.message || "Could not create chat session.");
+      }
+      return String(data.data.session.id);
+    }
+
+    if (sessionSelect) {
+      sessionSelect.addEventListener("change", () => {
+        currentSessionId = sessionSelect.value;
+        aiChatMessages.innerHTML = "";
+        if (currentSessionId) {
+          loadMessages(currentSessionId);
+        } else {
+          appendBubble("Hi! I'm here to listen and help you talk through what's on your mind.", "assistant");
+        }
+      });
+    }
+
+    if (btnNewSession && sessionSelect) {
+      btnNewSession.addEventListener("click", async () => {
+        try {
+          const newId = await createBackendSession();
+          await loadSessions();
+          currentSessionId = newId;
+          sessionSelect.value = newId;
+          aiChatMessages.innerHTML = "";
+          appendBubble("Started a new chat session. How are you feeling today?", "assistant");
+        } catch (err) {
+          appendBubble(err.message || "Unable to start a new session.", "assistant");
+        }
+      });
+    }
+
+    aiChatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = aiChatInput.value.trim();
+      if (!text) return;
+
+      appendBubble(text, "student");
+      aiChatInput.value = "";
+      if (btnSendAiMessage) btnSendAiMessage.disabled = true;
+
+      try {
+        if (!currentSessionId) {
+          currentSessionId = await createBackendSession();
+          await loadSessions();
+          if (sessionSelect) sessionSelect.value = currentSessionId;
+        }
+
+        const csrfToken = await fetchCsrfToken();
+        const res = await fetch(`${API_BASE}/chat/send.php`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            session_id: Number(currentSessionId),
+            message: text,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.ok === false) {
+          appendBubble(data.message || "Could not send message.", "assistant");
+          return;
+        }
+
+        const reply = data?.data?.response || "I'm here with you.";
+        appendBubble(reply, "assistant");
+      } catch (err) {
+        appendBubble(err.message || "Unable to reach the chat API.", "assistant");
+      } finally {
+        if (btnSendAiMessage) btnSendAiMessage.disabled = false;
+      }
+    });
+
+    fetchCsrfToken().catch(() => {});
+    loadSessions();
+  }
+
+  (function initGlobalSignOutAndA11y() {
+  const A11Y_KEY = "campulse_accessibility";
+  const defaultA11y = {
+    highContrast: false,
+    largeText: false,
+    screenReader: true,
+    reduceMotion: false,
+  };
+
+  function getSavedA11y() {
+    try {
+      const raw = localStorage.getItem(A11Y_KEY);
+      if (!raw) return { ...defaultA11y };
+      return { ...defaultA11y, ...JSON.parse(raw) };
+    } catch {
+      return { ...defaultA11y };
+    }
+  }
+
+  function applyScreenReaderHints(enabled) {
+    const mainEl = document.querySelector("main");
+    const liveRegionId = "campulseSrLiveRegion";
+    let liveRegion = document.getElementById(liveRegionId);
+
+    if (enabled) {
+      if (mainEl) {
+        mainEl.setAttribute("role", "main");
+        if (!mainEl.hasAttribute("aria-label")) {
+          mainEl.setAttribute("aria-label", document.title || "Main content");
+        }
+      }
+      document.querySelectorAll("button, a, input, select, textarea").forEach((el) => {
+        if (!el.hasAttribute("aria-label") && el.getAttribute("title")) {
+          el.setAttribute("aria-label", el.getAttribute("title"));
+        }
+      });
+      if (!liveRegion) {
+        liveRegion = document.createElement("div");
+        liveRegion.id = liveRegionId;
+        liveRegion.setAttribute("aria-live", "polite");
+        liveRegion.setAttribute("aria-atomic", "true");
+        liveRegion.style.position = "sr-only";
+        liveRegion.style.cssText =
+          "position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;";
+        document.body.appendChild(liveRegion);
+      }
+    } else if (liveRegion) {
+      liveRegion.remove();
+    }
+  }
+
+  function applyA11ySettings(settings) {
+    document.documentElement.classList.toggle("high-contrast", Boolean(settings.highContrast));
+    document.documentElement.classList.toggle("large-text", Boolean(settings.largeText));
+    document.documentElement.classList.toggle("reduce-motion", Boolean(settings.reduceMotion));
+    document.documentElement.setAttribute("data-screen-reader", settings.screenReader ? "on" : "off");
+    applyScreenReaderHints(Boolean(settings.screenReader));
+  }
+
+  // Apply on every page immediately
+  const initialSettings = getSavedA11y();
+  applyA11ySettings(initialSettings);
+
+  // Wire Sign Out button across all pages
+  const signOutButtons = document.querySelectorAll("#btnSignOut");
+  signOutButtons.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        let csrfToken = "";
+        try {
+          const csrfRes = await fetch("/php/api/auth/csrf.php", {
+            method: "GET",
+            credentials: "include",
+          });
+          const csrfData = await csrfRes.json().catch(() => ({}));
+          csrfToken = csrfData?.data?.csrf_token || csrfData?.csrf_token || "";
+        } catch {
+          // Proceed with logout request even if CSRF fetch fails
+        }
+
+        await fetch("/php/api/auth/logout.php", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+          },
+          credentials: "include",
+        }).catch(() => {});
+      } finally {
+        localStorage.removeItem("campulse_display_name");
+        const loginUrl = window.location.pathname.includes("/public/pages/")
+          ? "../auth/login.php"
+          : "/public/pages/auth/login.php";
+
+        if (document.documentElement.classList.contains("reduce-motion")) {
+          window.location.href = loginUrl;
+        } else {
+          document.body.classList.remove("page-transition-in");
+          document.body.classList.add("page-transition-out");
+          setTimeout(() => {
+            window.location.href = loginUrl;
+          }, 130);
+        }
+      }
+    });
+  });
+
+  // Wire Accessibility page controls if present
+  const btnSave = document.getElementById("btnSaveAccessibility");
+  const toggleContrast = document.getElementById("toggleHighContrast");
+  const toggleText = document.getElementById("toggleLargeText");
+  const toggleReader = document.getElementById("toggleScreenReader");
+  const toggleMotion = document.getElementById("toggleReduceMotion");
+  const feedback = document.getElementById("a11ySaveFeedback");
+
+  if (!btnSave || !toggleContrast || !toggleText || !toggleReader || !toggleMotion) return;
+
+  function syncStateLabels() {
+    const cLbl = document.getElementById("labelHighContrast");
+    const tLbl = document.getElementById("labelLargeText");
+    const rLbl = document.getElementById("labelScreenReader");
+    const mLbl = document.getElementById("labelReduceMotion");
+    if (cLbl) cLbl.textContent = toggleContrast.checked ? "On" : "Off";
+    if (tLbl) tLbl.textContent = toggleText.checked ? "On" : "Off";
+    if (rLbl) rLbl.textContent = toggleReader.checked ? "On" : "Off";
+    if (mLbl) mLbl.textContent = toggleMotion.checked ? "On" : "Off";
+  }
+
+  toggleContrast.checked = Boolean(initialSettings.highContrast);
+  toggleText.checked = Boolean(initialSettings.largeText);
+  toggleReader.checked = Boolean(initialSettings.screenReader);
+  toggleMotion.checked = Boolean(initialSettings.reduceMotion);
+  syncStateLabels();
+
+  function previewCurrentToggles() {
+    syncStateLabels();
+    applyA11ySettings({
+      highContrast: toggleContrast.checked,
+      largeText: toggleText.checked,
+      screenReader: toggleReader.checked,
+      reduceMotion: toggleMotion.checked,
+    });
+  }
+
+  [toggleContrast, toggleText, toggleReader, toggleMotion].forEach((input) => {
+    input.addEventListener("change", previewCurrentToggles);
+  });
+
+  btnSave.addEventListener("click", () => {
+    const updated = {
+      highContrast: toggleContrast.checked,
+      largeText: toggleText.checked,
+      screenReader: toggleReader.checked,
+      reduceMotion: toggleMotion.checked,
+    };
+    localStorage.setItem(A11Y_KEY, JSON.stringify(updated));
+    applyA11ySettings(updated);
+    const liveRegion = document.getElementById("campulseSrLiveRegion");
+    if (liveRegion) {
+      liveRegion.textContent = "Accessibility preferences saved.";
+    }
+    if (feedback) {
+      feedback.textContent = "Accessibility settings saved.";
+    }
+  });
+})();
+})();
