@@ -1027,6 +1027,250 @@
   renderEscalations();
 })();
 
+(function initCounselorCalendarAndStudents() {
+  // Weekly Calendar page
+  const weeklyGrid = document.getElementById("weeklyCalendarGrid");
+  if (weeklyGrid) {
+    const weekLabel = document.getElementById("weekRangeLabel");
+    const btnPrevWeek = document.getElementById("btnPrevWeek");
+    const btnNextWeek = document.getElementById("btnNextWeek");
+    const modal = document.getElementById("appointmentModal");
+    const modalBody = document.getElementById("appointmentModalBody");
+    const btnCloseModal = document.getElementById("btnCloseAppointmentModal");
+    const btnCancelAppt = document.getElementById("btnCancelAppointment");
+
+    let weekOffset = 0;
+    let selectedApptId = null;
+
+    let appointments = [
+      { id: "a-1", dayOffset: 1, time: "10:30 AM", anonId: "a7f3...9b2c", topic: "Exam stress & sleep check-in" },
+      { id: "a-2", dayOffset: 2, time: "02:00 PM", anonId: "3e8c...41d0", topic: "Follow-up wellness session" },
+      { id: "a-3", dayOffset: 4, time: "09:00 AM", anonId: "c91d...e7a5", topic: "Academic anxiety support" },
+    ];
+
+    function getMonday(offsetWeeks) {
+      const now = new Date();
+      const day = now.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + offsetWeeks * 7);
+      monday.setHours(0, 0, 0, 0);
+      return monday;
+    }
+
+    function renderWeeklyGrid() {
+      const monday = getMonday(weekOffset);
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+
+      if (weekLabel) {
+        weekLabel.textContent = `${monday.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${sunday.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+      }
+
+      weeklyGrid.innerHTML = "";
+      for (let i = 0; i < 7; i += 1) {
+        const colDate = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        const col = document.createElement("div");
+        col.style.cssText =
+          "border: 1px solid var(--border-color); border-radius: 10px; padding: 10px; min-height: 220px; background: var(--bg-page); display: flex; flex-direction: column; gap: 8px;";
+
+        const header = document.createElement("div");
+        header.style.cssText = "font-size: 0.8rem; font-weight: 700; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;";
+        header.textContent = colDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+        col.appendChild(header);
+
+        const dayItems = weekOffset === 0 ? appointments.filter((a) => a.dayOffset === i) : [];
+        if (!dayItems.length) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "font-size: 0.78rem; color: var(--text-muted);";
+          empty.textContent = "No sessions";
+          col.appendChild(empty);
+        } else {
+          dayItems.forEach((appt) => {
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "escalation-card";
+            card.style.cssText = "width: 100%; text-align: left; margin-bottom: 0;";
+            card.innerHTML = `
+              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">${appt.time}</div>
+              <div style="font-size: 0.88rem; font-weight: 700;">${appt.anonId}</div>
+              <div style="font-size: 0.76rem; color: var(--text-muted);">${appt.topic}</div>
+            `;
+            card.addEventListener("click", () => {
+              selectedApptId = appt.id;
+              if (modalBody) {
+                modalBody.innerHTML = `
+                  <div><strong>Anonymous ID:</strong> ${appt.anonId}</div>
+                  <div><strong>Time:</strong> ${colDate.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })} · ${appt.time}</div>
+                  <div><strong>Focus:</strong> ${appt.topic}</div>
+                `;
+              }
+              if (modal) modal.classList.add("open");
+            });
+            col.appendChild(card);
+          });
+        }
+
+        weeklyGrid.appendChild(col);
+      }
+    }
+
+    if (btnPrevWeek) {
+      btnPrevWeek.addEventListener("click", () => {
+        weekOffset -= 1;
+        renderWeeklyGrid();
+      });
+    }
+    if (btnNextWeek) {
+      btnNextWeek.addEventListener("click", () => {
+        weekOffset += 1;
+        renderWeeklyGrid();
+      });
+    }
+    if (btnCloseModal && modal) {
+      btnCloseModal.addEventListener("click", () => modal.classList.remove("open"));
+    }
+    if (btnCancelAppt && modal) {
+      btnCancelAppt.addEventListener("click", () => {
+        if (selectedApptId) {
+          appointments = appointments.filter((a) => a.id !== selectedApptId);
+          selectedApptId = null;
+          renderWeeklyGrid();
+        }
+        modal.classList.remove("open");
+      });
+    }
+
+    renderWeeklyGrid();
+  }
+
+  // Students Directory page
+  const studentsBody = document.getElementById("studentsTableBody");
+  if (studentsBody) {
+    const searchInput = document.getElementById("studentSearchInput");
+    const riskFilter = document.getElementById("studentRiskFilter");
+    const drawer = document.getElementById("studentHistoryDrawer");
+    const drawerContent = document.getElementById("studentDrawerContent");
+    const btnCloseDrawer = document.getElementById("btnCloseStudentDrawer");
+
+    const students = [
+      {
+        anonId: "a7f3...9b2c",
+        risk: "HIGH",
+        mood: "1 / 5",
+        focus: "Exam burnout & isolation",
+        lastCheckin: "4 min ago",
+        notes: ["Escalated crisis alert reviewed (Oct 20)", "Follow-up session scheduled"],
+      },
+      {
+        anonId: "3e8c...41d0",
+        risk: "HIGH",
+        mood: "2 / 5",
+        focus: "Sleep disruption & anxiety",
+        lastCheckin: "22 min ago",
+        notes: ["Late-night check-in pattern noted", "Grounding resources shared"],
+      },
+      {
+        anonId: "c91d...e7a5",
+        risk: "MEDIUM",
+        mood: "3 / 5",
+        focus: "Academic pressure",
+        lastCheckin: "1 hr ago",
+        notes: ["Steady check-ins across 3 sessions", "Study pacing goal set"],
+      },
+      {
+        anonId: "84b1...2f9e",
+        risk: "LOW",
+        mood: "4 / 5",
+        focus: "Routine wellness",
+        lastCheckin: "Yesterday",
+        notes: ["Completed weekly mood reflection"],
+      },
+    ];
+
+    function getRiskBadgeClass(risk) {
+      if (risk === "HIGH") return "risk-high";
+      if (risk === "MEDIUM") return "risk-medium";
+      return "risk-low";
+    }
+
+    function renderStudents() {
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      const riskVal = riskFilter?.value || "ALL";
+
+      const filtered = students.filter((s) => {
+        const matchesRisk = riskVal === "ALL" || s.risk === riskVal;
+        const matchesQuery =
+          !q ||
+          s.anonId.toLowerCase().includes(q) ||
+          s.focus.toLowerCase().includes(q) ||
+          s.risk.toLowerCase().includes(q);
+        return matchesRisk && matchesQuery;
+      });
+
+      studentsBody.innerHTML = "";
+      if (!filtered.length) {
+        studentsBody.innerHTML = `<tr><td colspan="5" style="color: var(--text-muted);">No matching student records.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach((student) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${student.anonId}</strong></td>
+          <td><span class="risk-pill ${getRiskBadgeClass(student.risk)}">${student.risk}</span></td>
+          <td>${student.mood}</td>
+          <td>${student.focus}</td>
+          <td>${student.lastCheckin}</td>
+        `;
+        tr.addEventListener("click", () => {
+          if (!drawer || !drawerContent) return;
+          drawerContent.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <strong style="font-size: 1rem;">${student.anonId}</strong>
+              <span class="risk-pill ${getRiskBadgeClass(student.risk)}">${student.risk}</span>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
+              Latest Mood: <strong>${student.mood}</strong> · Last Check-in: <strong>${student.lastCheckin}</strong>
+            </div>
+            <div class="privacy-note" style="margin-top: 0;">
+              <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Recent Activity</div>
+              <ul style="padding-left: 18px; display: flex; flex-direction: column; gap: 6px;">
+                ${student.notes.map((n) => `<li>${n}</li>`).join("")}
+              </ul>
+            </div>
+          `;
+          drawer.classList.add("open");
+        });
+        studentsBody.appendChild(tr);
+      });
+    }
+
+    if (searchInput) searchInput.addEventListener("input", renderStudents);
+    if (riskFilter) riskFilter.addEventListener("change", renderStudents);
+    if (btnCloseDrawer && drawer) {
+      btnCloseDrawer.addEventListener("click", () => drawer.classList.remove("open"));
+    }
+
+    renderStudents();
+  }
+
+  // Counselor tab routing
+  document.querySelectorAll(".counselor-tab-btn[data-ctab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-ctab");
+      const routes = {
+        overview: "dashboard.html",
+        calendar: "calendar.php",
+        students: "students.php",
+        settings: "settings.php",
+        help: "help.php",
+      };
+      if (routes[tab]) {
+        window.location.href = routes[tab];
+      }
+    });
+  });
+})();
+
 (function initAuthAndChatApi() {
   const API_BASE = "/php/api";
   let cachedCsrfToken = "";
@@ -1487,6 +1731,44 @@
     }
     if (feedback) {
       feedback.textContent = "Accessibility settings saved.";
+    }
+  });
+})();
+
+(function initCounselorSettingsPage() {
+  const form = document.getElementById("counselorSettingsForm");
+  if (!form) return;
+
+  const SETTINGS_KEY = "campulse_counselor_settings";
+  const startInput = document.getElementById("workStartTime");
+  const endInput = document.getElementById("workEndTime");
+  const highRiskToggle = document.getElementById("toggleHighRiskAlerts");
+  const remindersToggle = document.getElementById("toggleSessionReminders");
+  const feedback = document.getElementById("counselorSettingsFeedback");
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+    if (saved) {
+      if (startInput && saved.workStart) startInput.value = saved.workStart;
+      if (endInput && saved.workEnd) endInput.value = saved.workEnd;
+      if (highRiskToggle) highRiskToggle.checked = saved.highRiskAlerts !== false;
+      if (remindersToggle) remindersToggle.checked = saved.sessionReminders !== false;
+    }
+  } catch {
+    // Ignore storage parse error
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const payload = {
+      workStart: startInput?.value || "09:00",
+      workEnd: endInput?.value || "17:00",
+      highRiskAlerts: Boolean(highRiskToggle?.checked),
+      sessionReminders: Boolean(remindersToggle?.checked),
+    };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload));
+    if (feedback) {
+      feedback.textContent = "Counselor settings saved.";
     }
   });
 })();
