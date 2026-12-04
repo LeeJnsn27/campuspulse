@@ -1,79 +1,33 @@
 
 <?php
 
-/**
- * CampusPulse Email Service
- *
- * PURPOSE:
- * Sends transactional emails through the Resend REST API.
- *
- * REQUIREMENTS:
- * - PHP cURL extension
- * - Resend API account and API key
- * - .env configuration:
- *   RESEND_API_KEY
- *   RESEND_FROM_EMAIL
- *
- * USAGE:
- * require_once __DIR__ . '/email-service.php';
- *
- * $email = new ResendEmailService();
- *
- * $result = $email->sendEmail(
- *     'recipient@example.com',
- *     'Test Subject',
- *     '<h1>Hello!</h1>'
- * );
- *
- * SUPPORTED OPERATIONS:
- * - Send HTML emails
- * - Send plain-text emails
- * - Send to multiple recipients
- *
- * NOTES:
- * - Uses Resend's POST /emails endpoint.
- * - Returns the Resend email ID on success.
- * - An accepted API request does not guarantee delivery.
- * - The API key must never be exposed publicly.
- */
+require_once __DIR__ . '/../google-calendar/google-calendar-service.php';
+
+use Google\Service\Gmail;
+use Google\Service\Gmail\Message as GmailMessage;
 
 class ResendEmailService
 {
-    private string $apiKey;
-    private string $fromEmail;
-    private string $apiUrl = 'https://api.resend.com/emails';
+    private Gmail $gmail;
 
     public function __construct()
     {
-        $projectRoot = dirname(__DIR__, 3);
-        $envPath = $projectRoot . '/.env';
+        $googleCalendar = new GoogleCalendarService();
 
-        if (!file_exists($envPath)) {
-            throw new RuntimeException('.env file not found.');
-        }
-
-        $env = parse_ini_file($envPath);
-
-        if ($env === false) {
-            throw new RuntimeException('Unable to load .env file.');
-        }
-
-        $this->apiKey = $env['RESEND_API_KEY'] ?? '';
-        $this->fromEmail = $env['RESEND_FROM_EMAIL'] ?? '';
-
-        if ($this->apiKey === '') {
-            throw new RuntimeException('Resend API key is missing.');
-        }
-
-        if ($this->fromEmail === '') {
-            throw new RuntimeException('Resend sender email is missing.');
-        }
-
-        if (!extension_loaded('curl')) {
-            throw new RuntimeException('PHP cURL extension is not enabled.');
-        }
+        $this->gmail = new Gmail(
+            $googleCalendar->getAuthorizedClient()
+        );
     }
 
+    /**
+     * Send an email through the Gmail API.
+     *
+     * @param string|array $to Recipient email address or addresses.
+     * @param string $subject Email subject.
+     * @param string|null $html HTML email body.
+     * @param string|null $text Plain-text email body.
+     * @param string|array|null $replyTo Optional reply-to address.
+     */
     public function sendEmail(
         string|array $to,
         string $subject,
@@ -81,118 +35,111 @@ class ResendEmailService
         ?string $text = null,
         string|array|null $replyTo = null
     ): array {
-        if (empty($to)) {
-            throw new InvalidArgumentException('Recipient is required.');
+        $recipients = $this->normalizeAddresses($to);
+
+        if (empty($recipients)) {
+            throw new InvalidArgumentException(
+                'At least one valid recipient is required.'
+            );
         }
 
-        if (trim($subject) === '') {
-            throw new InvalidArgumentException('Email subject is required.');
+        if (trim($subject) === '' || preg_match('/[\r\n]/', $subject)) {
+            throw new InvalidArgumentException(
+                'A valid email subject is required.'
+            );
         }
 
         if (
-            ($html === null || trim($html) === '') &&
-            ($text === null || trim($text) === '')
+            ($html === null || $html === '') &&
+            ($text === null || $text === '')
         ) {
             throw new InvalidArgumentException(
-                'An HTML or plain-text email body is required.'
+                'An email body is required.'
             );
         }
 
-        $recipients = is_array($to) ? $to : [$to];
-
-        foreach ($recipients as $recipient) {
-            if (
-                !is_string($recipient) ||
-                !filter_var($recipient, FILTER_VALIDATE_EMAIL)
-            ) {
-                throw new InvalidArgumentException(
-                    'One or more recipient email addresses are invalid.'
-                );
-            }
-        }
-
-        $payload = [
-            'from' => $this->fromEmail,
-            'to' => $recipients,
-            'subject' => $subject
+        $headers = [
+            'To: ' . implode(', ', $recipients),
+            'Subject: =?UTF-8?B?' . base64_encode($subject) . '?=',
+            'MIME-Version: 1.0'
         ];
 
-        if ($html !== null && trim($html) !== '') {
-            $payload['html'] = $html;
-        }
-
-        if ($text !== null && trim($text) !== '') {
-            $payload['text'] = $text;
-        }
-
         if ($replyTo !== null) {
-            $payload['reply_to'] = $replyTo;
+            $replyAddresses = $this->normalizeAddresses($replyTo);
+
+            if (empty($replyAddresses)) {
+                throw new InvalidArgumentException(
+                    'The reply-to address is invalid.'
+                );
+            }
+
+            $headers[] = 'Reply-To: ' . implode(', ', $replyAddresses);
         }
 
-        $jsonPayload = json_encode(
-            $payload,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        // Build a multipart email when both formats are supplied.
+        if (
+            $html !== null && $html !== '' &&
+            $text !== null && $text !== ''
+        ) {
+            $boundary = 'campuspulse_' . bin2hex(random_bytes(12));
+
+            $headers[] = 'Content-Type: multipart/alternative; boundary="' .
+                $boundary . '"';
+
+            $body = '';
+
+            $body .= '--' . $boundary . "\r\n";
+            $body .= "Content-Type: text/plain; charset=UTF-8\r\n";
+            $body .= "Content-Transfer-Encoding: base64\r\n\r\n";
+            $body .= chunk_split(base64_encode($text), 76, "\r\n");
+
+            $body .= '--' . $boundary . "\r\n";
+            $body .= "Content-Type: text/html; charset=UTF-8\r\n";
+            $body .= "Content-Transfer-Encoding: base64\r\n\r\n";
+            $body .= chunk_split(base64_encode($html), 76, "\r\n");
+
+            $body .= '--' . $boundary . "--\r\n";
+
+        } elseif ($html !== null && $html !== '') {
+            $headers[] = 'Content-Type: text/html; charset=UTF-8';
+            $headers[] = 'Content-Transfer-Encoding: base64';
+
+            $body = chunk_split(base64_encode($html), 76, "\r\n");
+
+        } else {
+            $headers[] = 'Content-Type: text/plain; charset=UTF-8';
+            $headers[] = 'Content-Transfer-Encoding: base64';
+
+            $body = chunk_split(base64_encode($text ?? ''), 76, "\r\n");
+        }
+
+        $rawMessage = implode("\r\n", $headers)
+            . "\r\n\r\n"
+            . $body;
+
+        $encodedMessage = rtrim(
+            strtr(base64_encode($rawMessage), '+/', '-_'),
+            '='
         );
 
-        if ($jsonPayload === false) {
-            throw new RuntimeException('Unable to encode email request.');
-        }
+        $message = new GmailMessage();
+        $message->setRaw($encodedMessage);
 
-        $ch = curl_init($this->apiUrl);
-
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . $this->apiKey,
-                'Content-Type: application/json',
-                'Accept: application/json'
-            ],
-            CURLOPT_POSTFIELDS => $jsonPayload,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 30
-        ]);
-
-        $response = curl_exec($ch);
-        $httpStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlError = curl_error($ch);
-
-        curl_close($ch);
-
-        if ($response === false) {
-            throw new RuntimeException(
-                'Resend connection failed: ' . $curlError
-            );
-        }
-
-        $result = json_decode($response, true);
-
-        if (!is_array($result)) {
-            throw new RuntimeException('Invalid response from Resend API.');
-        }
-
-        if ($httpStatus < 200 || $httpStatus >= 300) {
-            $error = $result['message']
-                ?? $result['error']
-                ?? 'Unknown API error';
-
-            throw new RuntimeException(
-                "Resend API request failed ({$httpStatus}): {$error}"
-            );
-        }
-
-        if (empty($result['id'])) {
-            throw new RuntimeException(
-                'Resend did not return an email ID.'
-            );
-        }
+        $result = $this->gmail->users_messages->send(
+            'me',
+            $message
+        );
 
         return [
             'success' => true,
-            'email_id' => $result['id']
+            'email_id' => $result->getId(),
+            'thread_id' => $result->getThreadId()
         ];
     }
 
+    /**
+     * Send a plain-text email.
+     */
     public function sendTextEmail(
         string|array $to,
         string $subject,
@@ -204,5 +151,39 @@ class ResendEmailService
             null,
             $message
         );
+    }
+
+    /**
+     * Normalize and validate recipient addresses.
+     */
+    private function normalizeAddresses(string|array $addresses): array
+    {
+        $addresses = is_array($addresses)
+            ? $addresses
+            : [$addresses];
+
+        $normalized = [];
+
+        foreach ($addresses as $address) {
+            if (!is_string($address)) {
+                continue;
+            }
+
+            $address = trim($address);
+
+            if (
+                $address === '' ||
+                preg_match('/[\r\n]/', $address) ||
+                filter_var($address, FILTER_VALIDATE_EMAIL) === false
+            ) {
+                throw new InvalidArgumentException(
+                    'Invalid email address provided.'
+                );
+            }
+
+            $normalized[] = $address;
+        }
+
+        return array_values(array_unique($normalized));
     }
 }

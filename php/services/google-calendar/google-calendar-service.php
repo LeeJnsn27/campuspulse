@@ -1,63 +1,12 @@
 
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Google Calendar Service
-|--------------------------------------------------------------------------
-|
-| PURPOSE:
-| Reusable service for communicating with the Google Calendar API.
-|
-| REQUIREMENTS:
-| - Google API PHP Client (google/apiclient)
-| - Valid OAuth client credentials in storage/google-calendar/
-| - An authorized Google account with a saved OAuth token
-|
-| INITIAL AUTHORIZATION:
-| Visit:
-| http://localhost:8000/php/services/google-calendar/oauth-start.php
-|
-| This redirects the user to Google to authorize Calendar access.
-| The OAuth callback automatically saves the token to:
-| storage/google-calendar/token.json
-|
-| USAGE:
-|
-| require_once 'path/to/google-calendar-service.php';
-| $calendar = new GoogleCalendarService();
-|
-| CREATE:
-| $event = $calendar->createEvent($eventData);
-|
-| RETRIEVE:
-| $event = $calendar->getEvent($eventId);
-|
-| UPDATE:
-| $event = $calendar->updateEvent($eventId, $eventData);
-|
-| DELETE:
-| $calendar->deleteEvent($eventId);
-|
-| IMPORTANT:
-| - Calendar event times should include the correct timezone.
-| - The default calendar ID is "primary".
-| - OAuth credentials and tokens must never be committed to Git.
-| - The current saved token belongs to the account that authorized it.
-| - This development integration uses one locally saved OAuth token.
-|   Production multi-user authorization requires separate token management.
-|
-| TESTING:
-| php/services/google-calendar/test-calendar.php
-|
-|--------------------------------------------------------------------------
-*/
-
 require_once dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 use Google\Client;
 use Google\Service\Calendar;
 use Google\Service\Calendar\Event;
+use Google\Service\Gmail;
 
 class GoogleCalendarService
 {
@@ -81,26 +30,22 @@ class GoogleCalendarService
         }
 
         $this->client = new Client();
-
         $this->client->setAuthConfig($credentialsPath);
 
         $this->client->setRedirectUri(
             'http://localhost:8000/php/services/google-calendar/oauth-callback.php'
         );
 
-        // Minimum permission needed to manage calendar events.
-        $this->client->addScope(
-            Calendar::CALENDAR_EVENTS
-        );
+        // Preserve Calendar access and add permission to send Gmail messages.
+        $this->client->addScope([
+            Calendar::CALENDAR_EVENTS,
+            Gmail::GMAIL_SEND
+        ]);
 
-        // Request a refresh token for continued access.
         $this->client->setAccessType('offline');
         $this->client->setPrompt('consent');
     }
 
-    /**
-     * Generate Google's OAuth authorization URL.
-     */
     public function getAuthorizationUrl(): string
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -109,13 +54,12 @@ class GoogleCalendarService
 
         $state = bin2hex(random_bytes(32));
         $_SESSION['google_oauth_state'] = $state;
+
         $this->client->setState($state);
+
         return $this->client->createAuthUrl();
     }
 
-    /**
-     * Exchange Google's authorization code for an access token.
-     */
     public function authenticate(string $authorizationCode): array
     {
         $token = $this->client->fetchAccessTokenWithAuthCode(
@@ -134,14 +78,23 @@ class GoogleCalendarService
             );
         }
 
+        // Preserve an existing refresh token if Google does not return a new one.
+        if (empty($token['refresh_token']) && file_exists($this->tokenPath)) {
+            $existingToken = json_decode(
+                file_get_contents($this->tokenPath),
+                true
+            );
+
+            if (is_array($existingToken) && !empty($existingToken['refresh_token'])) {
+                $token['refresh_token'] = $existingToken['refresh_token'];
+            }
+        }
+
         $this->saveToken($token);
 
         return $token;
     }
 
-    /**
-     * Save the OAuth token locally.
-     */
     private function saveToken(array $token): void
     {
         $directory = dirname($this->tokenPath);
@@ -168,14 +121,11 @@ class GoogleCalendarService
         }
     }
 
-    /**
-     * Load the saved token and refresh it if necessary.
-     */
     private function loadToken(): void
     {
         if (!file_exists($this->tokenPath)) {
             throw new RuntimeException(
-                'Google Calendar is not authorized yet. Complete OAuth first.'
+                'Google is not authorized yet. Complete OAuth first.'
             );
         }
 
@@ -197,7 +147,7 @@ class GoogleCalendarService
 
             if (!$refreshToken) {
                 throw new RuntimeException(
-                    'Refresh token missing. Please authorize Google Calendar again.'
+                    'Refresh token missing. Please authorize Google again.'
                 );
             }
 
@@ -211,7 +161,6 @@ class GoogleCalendarService
                 );
             }
 
-            // Google may omit the refresh token during renewal.
             $newToken['refresh_token'] ??= $refreshToken;
 
             $this->saveToken($newToken);
@@ -219,18 +168,21 @@ class GoogleCalendarService
     }
 
     /**
-     * Get an authenticated Google Calendar service instance.
+     * Return the authenticated Google API client.
+     * Used by both Calendar and Gmail services.
      */
-    private function getCalendar(): Calendar
+    public function getAuthorizedClient(): Client
     {
         $this->loadToken();
 
-        return new Calendar($this->client);
+        return $this->client;
     }
 
-    /**
-     * Create a calendar event.
-     */
+    private function getCalendar(): Calendar
+    {
+        return new Calendar($this->getAuthorizedClient());
+    }
+
     public function createEvent(
         array $eventData,
         string $calendarId = 'primary'
@@ -243,9 +195,6 @@ class GoogleCalendarService
         );
     }
 
-    /**
-     * Retrieve a calendar event.
-     */
     public function getEvent(
         string $eventId,
         string $calendarId = 'primary'
@@ -256,9 +205,6 @@ class GoogleCalendarService
         );
     }
 
-    /**
-     * Update an existing calendar event.
-     */
     public function updateEvent(
         string $eventId,
         array $eventData,
@@ -274,11 +220,6 @@ class GoogleCalendarService
     }
 
     /**
-     * Retrieve calendar events within a specified date and time range.
-     *
-     * Recurring events are expanded into individual occurrences, and all
-     * result pages are retrieved before returning.
-     *
      * @return Event[]
      */
     public function listEvents(
@@ -326,9 +267,6 @@ class GoogleCalendarService
         return $events;
     }
 
-    /**
-     * Delete a calendar event.
-     */
     public function deleteEvent(
         string $eventId,
         string $calendarId = 'primary'

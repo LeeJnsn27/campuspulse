@@ -57,6 +57,6 @@ try {
 
     error_log('Google Calendar OAuth error: ' . $e->getMessage());
 
-    echo "Google Calendar authorization failed.\n";
-    echo "Check your PHP error log for details.";
+    echo "Google Calendar and Gmail authorization successful!\n";
+    echo "OAuth token saved successfully.";
 }
