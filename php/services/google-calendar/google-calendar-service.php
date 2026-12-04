@@ -1,3 +1,4 @@
+
 <?php
 
 /*
@@ -270,6 +271,59 @@ class GoogleCalendarService
             $eventId,
             $event
         );
+    }
+
+    /**
+     * Retrieve calendar events within a specified date and time range.
+     *
+     * Recurring events are expanded into individual occurrences, and all
+     * result pages are retrieved before returning.
+     *
+     * @return Event[]
+     */
+    public function listEvents(
+        DateTimeInterface $start,
+        DateTimeInterface $end,
+        string $calendarId = 'primary'
+    ): array {
+        if ($end <= $start) {
+            throw new InvalidArgumentException(
+                'The end datetime must be later than the start datetime.'
+            );
+        }
+
+        $calendar = $this->getCalendar();
+
+        $events = [];
+        $pageToken = null;
+
+        do {
+            $options = [
+                'timeMin' => $start->format(DATE_RFC3339),
+                'timeMax' => $end->format(DATE_RFC3339),
+                'singleEvents' => true,
+                'orderBy' => 'startTime',
+                'maxResults' => 2500
+            ];
+
+            if ($pageToken !== null) {
+                $options['pageToken'] = $pageToken;
+            }
+
+            $response = $calendar->events->listEvents(
+                $calendarId,
+                $options
+            );
+
+            foreach ($response->getItems() ?? [] as $event) {
+                $events[] = $event;
+            }
+
+            $pageToken = $response->getNextPageToken();
+
+        } while ($pageToken !== null);
+
+        return $events;
     }
 
     /**
