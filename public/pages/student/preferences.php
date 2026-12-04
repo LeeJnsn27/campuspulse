@@ -24,13 +24,13 @@
 
       <div class="pref-card">
         <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 18px;">
-          Loaded from your browser's localStorage. Never sent to our servers.
+          Your preferences are saved to your CampusPulse account and used to personalize your AI chat experience.
         </p>
 
         <div class="pref-section">
           <div class="pref-section-title">Primary goal</div>
           <div id="goalChips" class="chip-group">
-            <button type="button" class="pref-chip active" data-value="Manage academic stress">Manage academic stress</button>
+            <button type="button" class="pref-chip" data-value="Manage academic stress">Manage academic stress</button>
             <button type="button" class="pref-chip" data-value="Vent safely">Vent safely</button>
             <button type="button" class="pref-chip" data-value="Find a counselor">Find a counselor</button>
             <button type="button" class="pref-chip" data-value="Improve sleep">Improve sleep</button>
@@ -40,17 +40,25 @@
         <div class="pref-section">
           <div class="pref-section-title">Main external stressors</div>
           <div id="stressorChips" class="chip-group">
-            <button type="button" class="pref-chip active" data-value="Exams">Exams</button>
-            <button type="button" class="pref-chip active" data-value="Financial">Financial</button>
-            <button type="button" class="pref-chip" data-value="Social">Social</button>
-            <button type="button" class="pref-chip" data-value="Post-grad">Post-grad</button>
+            <button type="button" class="pref-chip" data-value="Exams">Exams</button>
+            <button type="button" class="pref-chip" data-value="Academic workload">Academic workload</button>
+            <button type="button" class="pref-chip" data-value="Financial concerns">Financial concerns</button>
+            <button type="button" class="pref-chip" data-value="Family pressure">Family pressure</button>
+            <button type="button" class="pref-chip" data-value="Relationship issues">Relationship issues</button>
+            <button type="button" class="pref-chip" data-value="Social pressure">Social pressure</button>
+            <button type="button" class="pref-chip" data-value="Time management">Time management</button>
+            <button type="button" class="pref-chip" data-value="Work responsibilities">Work responsibilities</button>
+            <button type="button" class="pref-chip" data-value="Career uncertainty">Career uncertainty</button>
+            <button type="button" class="pref-chip" data-value="Post-graduation concerns">Post-graduation concerns</button>
+            <button type="button" class="pref-chip" data-value="Health and well-being">Health and well-being</button>
+            <button type="button" class="pref-chip" data-value="Personal challenges">Personal challenges</button>
           </div>
         </div>
 
         <div class="pref-section">
           <div class="pref-section-title">Preferred AI tone</div>
           <div id="toneChips" class="chip-group">
-            <button type="button" class="pref-chip active" data-value="Gentle">Gentle</button>
+            <button type="button" class="pref-chip" data-value="Gentle">Gentle</button>
             <button type="button" class="pref-chip" data-value="Direct">Direct</button>
             <button type="button" class="pref-chip" data-value="Just listen">Just listen</button>
           </div>
@@ -69,5 +77,6 @@
   </div>
 
   <script src="../../assets/javascript/student-portal.js"></script>
+  <script src="../../assets/javascript/preferences.js"></script>
 </body>
 </html>

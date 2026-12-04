@@ -70,6 +70,136 @@ if ($session['status'] !== 'active') {
 }
 
 // ============================================================
+// RETRIEVE STUDENT AI PREFERENCES
+// ============================================================
+
+$stmt = $pdo->prepare(
+    'SELECT
+        primary_goal,
+        array_to_json(external_stressors)::text AS external_stressors,
+        preferred_tone
+     FROM user_ai_preferences
+     WHERE user_id = :user_id'
+);
+
+$stmt->execute([
+    'user_id' => $user['id']
+]);
+
+$preferences = $stmt->fetch();
+
+$primaryGoal = $preferences['primary_goal'] ?? null;
+$preferredTone = $preferences['preferred_tone'] ?? null;
+
+$externalStressors = [];
+
+if (!empty($preferences['external_stressors'])) {
+    $decodedStressors = json_decode(
+        $preferences['external_stressors'],
+        true
+    );
+
+    if (is_array($decodedStressors)) {
+        $externalStressors = array_values(
+            array_filter($decodedStressors, 'is_string')
+        );
+    }
+}
+
+// Build preference instructions for Gemini.
+$preferenceInstruction = "STUDENT PERSONALIZATION:\n";
+
+if ($primaryGoal !== null) {
+    $preferenceInstruction .=
+        "Primary goal: {$primaryGoal}\n";
+}
+
+if (!empty($externalStressors)) {
+    $preferenceInstruction .=
+        "Reported external stressors: "
+        . implode(', ', $externalStressors)
+        . "\n";
+}
+
+if ($preferredTone !== null) {
+    $preferenceInstruction .=
+        "Preferred conversational tone: {$preferredTone}\n";
+}
+
+if (
+    $primaryGoal === null &&
+    empty($externalStressors) &&
+    $preferredTone === null
+) {
+    $preferenceInstruction .=
+        "The student has not provided any AI personalization preferences. "
+        . "Use your normal conversational behavior.\n";
+}
+
+$preferenceInstruction .= <<<INSTRUCTION
+
+Personalization guidelines:
+- Use these preferences as background context, not assumptions about the student's current situation.
+- Consider the student's primary goal when deciding how to help.
+- Be mindful of their reported stressors when they are relevant to the conversation.
+- Follow the student's preferred conversational tone consistently:
+  - Gentle: Use warm, reassuring, patient language. Acknowledge feelings without being overly wordy.
+  - Direct: Be concise, straightforward, and practical. Prioritize clear answers and actionable steps over extended reassurance.
+  - Just listen: Focus on understanding, acknowledging, and reflecting the student's feelings. Do not rush to give advice or solutions unless requested.
+- Make the preferred tone noticeably distinguishable in your wording and response structure.
+- If no preferred tone is saved, use your normal conversational style.
+- Do not repeatedly mention their saved preferences.
+- Never force a topic or assume that a reported stressor is currently affecting them.
+- These preferences must never override crisis response instructions, safety requirements, or the student's latest message.
+
+FORMATTING GUIDELINES:
+- Format assistant responses using actual Markdown syntax. Do not merely describe formatting or use plain-text substitutes for Markdown.
+- Use short paragraphs, with a blank line between separate paragraphs.
+- Use **bold text** to emphasize important phrases, key advice, actions, and warnings.
+- Use ## headings when a response contains multiple distinct sections.
+- Use bullet lists (- item) when presenting multiple suggestions, choices, or resources.
+- Use numbered lists (1. item) when presenting steps that should be followed in order.
+- Do not write multiple recommendations as one long, unformatted paragraph when they can be presented as a readable list.
+- Use Markdown blockquotes (>) sparingly for meaningful reassurance or reminders.
+- Keep headings descriptive and concise. Do not use headings for every ordinary sentence.
+- Do not put the entire response inside a code block.
+- Do not use Markdown tables for ordinary conversational responses.
+- Keep short greetings, simple answers, and brief conversational replies natural. Do not force headings or lists when they would add no value.
+- For longer explanations, organize the response into clear sections with headings, paragraphs, and lists as appropriate.
+- For crisis-support responses, use readable paragraphs for emotional support and clearly separate practical safety guidance from other content.
+- Do not generate hotline numbers, emergency contact numbers, or crisis resource lists yourself. The application supplies verified Philippine crisis resources separately.
+- Never sacrifice empathy, clarity, or conversational naturalness just to add formatting.
+
+Markdown output examples:
+
+For multiple recommendations:
+"Here are a few things you could try:
+
+- **Take a short break:** Give yourself a little time to reset.
+- **Prioritize one task:** Focus on the most urgent thing first.
+- **Reach out:** Talk to someone you trust if things feel overwhelming."
+
+For sequential steps:
+"## What you can do next
+
+1. Start with the most urgent task.
+2. Break it into smaller steps.
+3. Take a short break before moving on."
+
+For a crisis-support response:
+"I hear how difficult things have been, and I'm glad you told me.
+
+## Right now
+- Move away from anything you could use to hurt yourself.
+- Try to stay near someone you trust.
+
+You do not have to handle this alone."
+
+These examples demonstrate formatting only. Always write a response that directly addresses the student's actual message rather than copying the examples.
+
+INSTRUCTION;
+
+// ============================================================
 // SAVE STUDENT MESSAGE
 // ============================================================
 
@@ -243,7 +373,7 @@ Response instructions:
 - Do not assume an immediate emergency unless the available information supports that conclusion.
 - Do not exaggerate the student's risk or make definitive clinical claims.
 - Do not repeatedly lecture the student or use unnecessarily alarming language.
-- Do not generate hotline numbers, emergency contact numbers, or lists of crisis resources. The application will append verified Philippine resources separately.
+- Do not generate hotline numbers, emergency contact numbers, or lists of crisis resources. The application will provide verified Philippine resources separately.
 
 Conversation variety:
 - Make every response specific to the student's latest message.
@@ -298,6 +428,8 @@ $prompt = <<<PROMPT
 You are CampusPulse, a warm, empathetic, and conversational student well-being companion.
 
 You are speaking with a student named {$user['display_name']}.
+
+{$preferenceInstruction}
 
 Your purpose is to:
 - Provide supportive, non-judgmental conversations.
@@ -386,20 +518,6 @@ $emergencyGuidance = [
         ]
     ]
 ];
-
-// Append verified crisis resources to the main assistant response.
-if (
-    $crisisAssessment !== null &&
-    $crisisAssessment['detected'] === true
-) {
-    $assistantMessage .= "\n\nIf you need immediate support:\n"
-        . "National Center for Mental Health Crisis Hotline (24/7):\n"
-        . "1553\n"
-        . "0917-899-8727\n"
-        . "0966-351-4518\n"
-        . "0919-057-1553\n\n"
-        . "For immediate emergencies, call 911 or go to the nearest emergency department.";
-}
 
 // ============================================================
 // SAVE MAIN ASSISTANT RESPONSE
@@ -510,19 +628,35 @@ if ($crisisSupport !== null) {
         $supplementalMessages[] = $crisisSupport['prompt'];
     }
 
-    // Emergency guidance message.
+    // Build one formatted crisis resource message.
     $guidance = $crisisSupport['emergency_guidance'] ?? null;
 
-    if (!empty($guidance['message'])) {
-        $supplementalMessages[] = $guidance['message'];
-    }
+    if (!empty($guidance)) {
+        $formattedGuidance = "## Immediate Support\n\n";
 
-    // Individual emergency resource messages.
-    foreach ($guidance['resources'] ?? [] as $resource) {
-        $contacts = implode(', ', $resource['contacts'] ?? []);
+        if (!empty($guidance['message'])) {
+            $formattedGuidance .= $guidance['message'] . "\n\n";
+        }
 
-        $supplementalMessages[] =
-            "{$resource['name']} ({$resource['availability']}): {$contacts}";
+        foreach ($guidance['resources'] ?? [] as $resource) {
+            $formattedGuidance .=
+                "**{$resource['name']}**";
+
+            if (!empty($resource['availability'])) {
+                $formattedGuidance .=
+                    " ({$resource['availability']})";
+            }
+
+            $formattedGuidance .= "\n\n";
+
+            foreach ($resource['contacts'] ?? [] as $contact) {
+                $formattedGuidance .= "- **{$contact}**\n";
+            }
+
+            $formattedGuidance .= "\n";
+        }
+
+        $supplementalMessages[] = trim($formattedGuidance);
     }
 
     $stmt = $pdo->prepare(

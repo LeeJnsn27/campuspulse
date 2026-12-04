@@ -125,6 +125,8 @@
   </div>
 
   <script src="../../assets/javascript/student-portal.js"></script>
+  <script src="../../assets/javascript/purify.js"></script>
+  <script src="../../assets/javascript/marked.js"></script>
   <script src="../../assets/javascript/chat.js"></script>
 </body>
 </html>

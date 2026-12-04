@@ -1,3 +1,4 @@
+
 -- ============================================================
 -- CampusPulse Database Initialization
 -- DBMS: PostgreSQL
@@ -46,6 +47,7 @@ DROP TABLE IF EXISTS chat_messages CASCADE;
 DROP TABLE IF EXISTS chat_sessions CASCADE;
 DROP TABLE IF EXISTS counselor_profiles CASCADE;
 DROP TABLE IF EXISTS verification_codes CASCADE;
+DROP TABLE IF EXISTS user_ai_preferences CASCADE;
 DROP TABLE IF EXISTS user_preferences CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
@@ -96,6 +98,36 @@ CREATE TABLE user_preferences (
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
+
+
+-- ============================================================
+-- 4.2 USER AI PREFERENCES
+-- Stores individual student preferences for AI personalization.
+--
+-- primary_goal: One selected primary goal.
+-- external_stressors: Multiple selected stressors.
+-- preferred_tone: One selected AI communication tone.
+-- ============================================================
+
+CREATE TABLE user_ai_preferences (
+    user_id BIGINT PRIMARY KEY,
+
+    primary_goal VARCHAR(100),
+
+    external_stressors TEXT[] NOT NULL DEFAULT '{}',
+
+    preferred_tone VARCHAR(50),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_user_ai_preferences_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
 
 CREATE INDEX idx_users_role_status
     ON users (role, status);

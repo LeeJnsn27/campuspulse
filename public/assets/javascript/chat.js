@@ -1,4 +1,3 @@
-
 (function () {
   "use strict";
 
@@ -51,6 +50,31 @@
     return welcomeMessages[
       Math.floor(Math.random() * welcomeMessages.length)
     ];
+  }
+
+  // ==========================================
+  // MARKDOWN RENDERING
+  // ==========================================
+
+  function renderMessageContent(bubble, message, sender) {
+    // Student messages remain plain text.
+    if (sender === "student") {
+      bubble.textContent = message;
+      return;
+    }
+
+    // Fall back to plain text if the libraries aren't available.
+    if (!window.marked || !window.DOMPurify) {
+      bubble.textContent = message;
+      return;
+    }
+
+    const html = window.marked.parse(message, {
+      breaks: true,
+      gfm: true
+    });
+
+    bubble.innerHTML = window.DOMPurify.sanitize(html);
   }
 
   // ==========================================
@@ -194,10 +218,10 @@
 
   function appendMessage(message, sender = "assistant") {
     const bubble = createBubble(sender);
-    bubble.textContent = message;
+
+    renderMessageContent(bubble, message, sender);
 
     scrollToBottom();
-
     return bubble;
   }
 
@@ -210,7 +234,7 @@
       const bubble = createBubble(sender);
 
       if (prefersReducedMotion || message.length < 25) {
-        bubble.textContent = message;
+        renderMessageContent(bubble, message, sender);
         scrollToBottom();
         resolve(bubble);
         return;
@@ -223,7 +247,13 @@
         const chunkSize = message.length > 500 ? 4 : 2;
 
         position = Math.min(position + chunkSize, message.length);
-        bubble.textContent = message.slice(0, position);
+
+        // Re-render Markdown as each chunk arrives.
+        renderMessageContent(
+          bubble,
+          message.slice(0, position),
+          sender
+        );
 
         scrollToBottom(false);
 

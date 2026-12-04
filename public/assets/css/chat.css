@@ -202,3 +202,106 @@
     width: 100%;
   }
 }
+
+/* Markdown Formatting — Chatbot Messages */
+
+.bubble-bot ol,
+.bubble-bot ul {
+  padding-left: 28px;
+  margin: 8px 0;
+}
+
+.bubble-bot li {
+  padding-left: 4px;
+  margin-bottom: 6px;
+}
+
+.bubble-bot li:last-child {
+  margin-bottom: 0;
+}
+
+/* Markdown Typography — Assistant Messages */
+
+.bubble-bot p {
+  margin: 0 0 12px;
+  line-height: 1.65;
+}
+
+.bubble-bot p:last-child {
+  margin-bottom: 0;
+}
+
+.bubble-bot h1,
+.bubble-bot h2,
+.bubble-bot h3,
+.bubble-bot h4 {
+  margin: 18px 0 8px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.bubble-bot h1 {
+  font-size: 1.2rem;
+}
+
+.bubble-bot h2 {
+  font-size: 1.08rem;
+}
+
+.bubble-bot h3,
+.bubble-bot h4 {
+  font-size: 0.98rem;
+}
+
+.bubble-bot strong {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bubble-bot ol,
+.bubble-bot ul {
+  padding-left: 28px;
+  margin: 8px 0 14px;
+}
+
+.bubble-bot li {
+  padding-left: 4px;
+  margin-bottom: 6px;
+  line-height: 1.6;
+}
+
+.bubble-bot li:last-child {
+  margin-bottom: 0;
+}
+
+.bubble-bot blockquote {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent-primary);
+  background: var(--bg-surface);
+  border-radius: 4px;
+}
+
+.bubble-bot hr {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.bubble-bot a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.bubble-bot pre {
+  margin: 10px 0;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.bubble-bot code {
+  overflow-wrap: anywhere;
+}
