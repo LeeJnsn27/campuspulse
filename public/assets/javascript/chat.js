@@ -485,42 +485,48 @@
   // ==========================================
   // CRISIS SUPPORT
   // ==========================================
-
+  
   async function showCrisisSupport(crisisSupport) {
-    if (!crisisSupport || crisisSupport.requires_consent !== true) {
-      return;
-    }
+    if (!crisisSupport || crisisSupport.requires_consent !== true) return;
 
     const alertId = crisisSupport.alert_id;
 
     if (!alertId) {
-      showError(
-        "Crisis support was detected, but the consent request could not be loaded. Please contact your school's guidance office if you need assistance."
-      );
+      showError("Unable to process crisis support consent.");
       return;
     }
 
-    // Open the modal instead of creating chat-bubble buttons.
-    setPendingConsent({
-      alert_id: alertId
-    });
+    setPendingConsent({ alert_id: alertId });
 
-    // Keep emergency guidance available in the conversation.
     const guidance = crisisSupport.emergency_guidance;
 
-    if (guidance?.message) {
-      await typeMessage(guidance.message, "assistant");
+    if (!guidance) return;
 
-      for (const resource of guidance.resources || []) {
-        const contacts = (resource.contacts || []).join(", ");
+    let formattedGuidance = "## Immediate Support\n\n";
 
-        await typeMessage(
-          `${resource.name} (${resource.availability}): ${contacts}`,
-          "assistant"
-        );
-      }
+    if (guidance.message) {
+      formattedGuidance += `${guidance.message}\n\n`;
     }
+
+    for (const resource of guidance.resources || []) {
+      formattedGuidance += `**${resource.name}**`;
+
+      if (resource.availability) {
+        formattedGuidance += ` (${resource.availability})`;
+      }
+
+      formattedGuidance += "\n\n";
+
+      for (const contact of resource.contacts || []) {
+        formattedGuidance += `- **${contact}**\n`;
+      }
+
+      formattedGuidance += "\n";
+    }
+
+    await typeMessage(formattedGuidance.trim(), "assistant");
   }
+
 
   // ==========================================
   // SEND MESSAGE
