@@ -6,7 +6,7 @@ require_once __DIR__ . '/../google-calendar/google-calendar-service.php';
 use Google\Service\Gmail;
 use Google\Service\Gmail\Message as GmailMessage;
 
-class ResendEmailService
+class GmailEmailService
 {
     private Gmail $gmail;
 

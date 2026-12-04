@@ -1,4 +1,3 @@
-
 -- ============================================================
 -- CampusPulse Database Initialization
 -- DBMS: PostgreSQL
@@ -47,6 +46,7 @@ DROP TABLE IF EXISTS chat_messages CASCADE;
 DROP TABLE IF EXISTS chat_sessions CASCADE;
 DROP TABLE IF EXISTS counselor_profiles CASCADE;
 DROP TABLE IF EXISTS verification_codes CASCADE;
+DROP TABLE IF EXISTS user_preferences CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
 
@@ -72,6 +72,29 @@ CREATE TABLE users (
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- ============================================================
+-- 4.1 USER PREFERENCES
+-- Stores individual account accessibility and appearance settings.
+-- ============================================================
+
+CREATE TABLE user_preferences (
+    user_id BIGINT PRIMARY KEY,
+
+    high_contrast BOOLEAN NOT NULL DEFAULT FALSE,
+    large_text BOOLEAN NOT NULL DEFAULT FALSE,
+    dark_mode BOOLEAN NOT NULL DEFAULT FALSE,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_user_preferences_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
 );
 
 CREATE INDEX idx_users_role_status

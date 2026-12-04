@@ -1,0 +1,204 @@
+/* ==========================================================
+   CampusPulse — chat.css
+   AI Chat page. Load after app.css.
+   ========================================================== */
+
+/* Chat Bubbles & Input */
+
+.bubble {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  max-width: 82%;
+}
+
+.bubble-bot {
+  background: var(--bg-page);
+  align-self: flex-start;
+}
+
+.bubble-user {
+  background: var(--accent-primary);
+  color: #FFFFFF;
+  align-self: flex-end;
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+/* Chat Message Entrance */
+
+.chat-message-enter {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.chat-message-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Animated Typing Indicator */
+
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  min-width: 54px;
+  padding: 13px 16px;
+}
+
+.typing-indicator span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+  animation: chat-typing 1.2s infinite ease-in-out;
+}
+
+.typing-indicator span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-indicator span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-typing {
+  0%, 60%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-message-enter,
+  .chat-message-visible {
+    transition: none;
+    transform: none;
+  }
+
+  .typing-indicator span {
+    animation: none;
+  }
+}
+
+/* ==========================================
+   CRISIS CONSENT INPUT REPLACEMENT
+========================================== */
+
+#aiChatForm[hidden],
+#crisisConsentModal[hidden] {
+  display: none !important;
+}
+
+.crisis-modal {
+  width: 100%;
+  margin-top: 0;
+}
+
+.crisis-modal-dialog {
+  width: 85%;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 12px 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.crisis-modal-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.crisis-modal-information {
+  flex: 1;
+  min-width: 0;
+}
+
+.crisis-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.crisis-modal-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.crisis-modal-icon {
+  font-size: 1.25rem;
+  color: var(--accent-color);
+  flex-shrink: 0;
+}
+
+.crisis-modal-information > p {
+  margin: 4px 0;
+  font-size: 0.9rem;
+}
+
+.crisis-modal-note {
+  color: var(--text-muted);
+  font-size: 0.82rem !important;
+}
+
+.crisis-modal-actions {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.crisis-modal-button {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  justify-content: center;
+  white-space: normal;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 650px) {
+  .crisis-modal-dialog {
+    padding: 14px;
+  }
+
+  .crisis-modal-content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .crisis-modal-actions {
+    flex: 1;
+    width: 100%;
+  }
+}

@@ -7,6 +7,10 @@ require_once __DIR__ . '/../../app/request.php';
 require_once dirname(__DIR__, 2) . '/services/gemini/gemini-service.php';
 require_once dirname(__DIR__, 2) . '/services/crisis/crisis-detection.php';
 
+// ============================================================
+// REQUEST VALIDATION
+// ============================================================
+
 // Allow only POST requests.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
@@ -39,7 +43,10 @@ if (
 $sessionId = (int) $data['session_id'];
 $studentMessage = trim($data['message']);
 
-// Check session ownership and status.
+// ============================================================
+// VALIDATE CHAT SESSION
+// ============================================================
+
 $stmt = $pdo->prepare(
     'SELECT id, status, conversation_summary
      FROM chat_sessions
@@ -62,7 +69,10 @@ if ($session['status'] !== 'active') {
     api_response(false, 'This chat session is closed.', null, 409);
 }
 
-// Save the student's message before contacting Gemini.
+// ============================================================
+// SAVE STUDENT MESSAGE
+// ============================================================
+
 $stmt = $pdo->prepare(
     'INSERT INTO chat_messages (session_id, sender, message)
      VALUES (:session_id, :sender, :message)
@@ -77,7 +87,10 @@ $stmt->execute([
 
 $studentMessageId = $stmt->fetchColumn();
 
-// Retrieve the 12 most recent messages.
+// ============================================================
+// RETRIEVE RECENT CONVERSATION
+// ============================================================
+
 $stmt = $pdo->prepare(
     'SELECT id, sender, message, created_at
      FROM chat_messages
@@ -92,8 +105,11 @@ $stmt->execute([
 
 $recentMessages = array_reverse($stmt->fetchAll());
 
-// Retrieve relevant older messages using PostgreSQL full-text search.
 $oldestRecentId = (int) $recentMessages[0]['id'];
+
+// ============================================================
+// RETRIEVE RELEVANT OLDER MESSAGES
+// ============================================================
 
 $stmt = $pdo->prepare(
     "SELECT id, sender, message, created_at
@@ -117,7 +133,10 @@ $stmt->execute([
 
 $relevantMessages = array_reverse($stmt->fetchAll());
 
-// Build the conversation context.
+// ============================================================
+// BUILD CONVERSATION CONTEXT
+// ============================================================
+
 $conversationContext = '';
 
 if (!empty($session['conversation_summary'])) {
@@ -152,9 +171,13 @@ foreach ($recentMessages as $message) {
         "{$speaker}: {$message['message']}\n";
 }
 
-// Initialize Gemini.
+// ============================================================
+// INITIALIZE GEMINI
+// ============================================================
+
 try {
     $gemini = new GeminiService();
+
 } catch (Throwable $e) {
     error_log('CampusPulse Gemini initialization error: ' . $e->getMessage());
 
@@ -187,12 +210,12 @@ try {
     $crisisDetectionStatus = 'completed';
 
 } catch (Throwable $e) {
-    // Do not interpret an assessment failure as a negative result.
+    // An assessment failure must not be interpreted as a negative result.
     error_log('CampusPulse crisis assessment error: ' . $e->getMessage());
 }
 
 // ============================================================
-// PREPARE CHAT BEHAVIOR BASED ON CRISIS ASSESSMENT
+// PREPARE CHAT BEHAVIOR
 // ============================================================
 
 if (
@@ -221,6 +244,16 @@ Response instructions:
 - Do not exaggerate the student's risk or make definitive clinical claims.
 - Do not repeatedly lecture the student or use unnecessarily alarming language.
 - Do not generate hotline numbers, emergency contact numbers, or lists of crisis resources. The application will append verified Philippine resources separately.
+
+Conversation variety:
+- Make every response specific to the student's latest message.
+- Avoid repeatedly using the same opening phrases, reassurance, and sentence structures.
+- Consider previous assistant responses and avoid repeating the same advice unnecessarily.
+- Vary your conversational approach naturally. You may acknowledge their feelings, reflect on what they shared, explore what happened, or suggest a relevant next step.
+- Ask thoughtful follow-up questions when appropriate, but do not force every response to end with a question.
+- Avoid generic or scripted-sounding responses.
+- Never invent details about the student's situation.
+- Maintain empathy, clarity, and safety. Do not sacrifice these qualities to create variety.
 INSTRUCTION;
 
 } elseif (
@@ -322,8 +355,17 @@ try {
 // PHILIPPINE CRISIS RESOURCES
 // ============================================================
 
+// Select varied wording while keeping the emergency instructions consistent.
+$emergencyGuidanceMessages = [
+    'If you are in immediate danger, call 911 or go to the nearest emergency department. You can also contact the National Center for Mental Health Crisis Hotline for support.',
+
+    'If your safety is at immediate risk, please call 911 or visit the nearest emergency department. For mental health support, you can also reach the National Center for Mental Health Crisis Hotline.',
+
+    'You deserve support, especially during difficult moments. If you are in immediate danger, call 911 or seek help at the nearest emergency department. You may also contact the National Center for Mental Health Crisis Hotline.'
+];
+
 $emergencyGuidance = [
-    'message' => 'If you are in immediate danger, call 911 or go to the nearest emergency department. You can also contact the National Center for Mental Health Crisis Hotline for support.',
+    'message' => $emergencyGuidanceMessages[array_rand($emergencyGuidanceMessages)],
     'resources' => [
         [
             'name' => 'National Center for Mental Health Crisis Hotline',
@@ -345,8 +387,11 @@ $emergencyGuidance = [
     ]
 ];
 
-// Add deterministic emergency guidance when Gemini identifies a potential crisis.
-if ($crisisAssessment !== null && $crisisAssessment['detected'] === true) {
+// Append verified crisis resources to the main assistant response.
+if (
+    $crisisAssessment !== null &&
+    $crisisAssessment['detected'] === true
+) {
     $assistantMessage .= "\n\nIf you need immediate support:\n"
         . "National Center for Mental Health Crisis Hotline (24/7):\n"
         . "1553\n"
@@ -356,7 +401,10 @@ if ($crisisAssessment !== null && $crisisAssessment['detected'] === true) {
         . "For immediate emergencies, call 911 or go to the nearest emergency department.";
 }
 
-// Save the assistant's response.
+// ============================================================
+// SAVE MAIN ASSISTANT RESPONSE
+// ============================================================
+
 $stmt = $pdo->prepare(
     'INSERT INTO chat_messages (session_id, sender, message)
      VALUES (:session_id, :sender, :message)
@@ -377,8 +425,10 @@ $assistantMessageId = $stmt->fetchColumn();
 
 $crisisSupport = null;
 
-if ($crisisAssessment !== null && $crisisAssessment['detected'] === true) {
-
+if (
+    $crisisAssessment !== null &&
+    $crisisAssessment['detected'] === true
+) {
     // Reuse an existing pending alert for this student and session.
     $stmt = $pdo->prepare(
         "SELECT id
@@ -399,6 +449,7 @@ if ($crisisAssessment !== null && $crisisAssessment['detected'] === true) {
 
     if ($existingAlertId !== false) {
         $alertId = (int) $existingAlertId;
+
     } else {
         // Create a new alert without granting consent.
         $stmt = $pdo->prepare(
@@ -426,12 +477,69 @@ if ($crisisAssessment !== null && $crisisAssessment['detected'] === true) {
         $alertId = (int) $stmt->fetchColumn();
     }
 
+    // Randomized counselor consent prompt.
+    $consentPrompts = [
+        "Would you like a counselor from your school's guidance office to reach out? You can choose yes or no. You don't have to handle this alone.",
+
+        "Would it help to have someone from your school guidance office contact you? It's entirely your choice.",
+
+        "You're not required to deal with this by yourself. Would you like a school counselor to talk with you?",
+
+        "Would you feel comfortable having a counselor from your school reach out to offer support? You can say yes or no."
+    ];
+
     $crisisSupport = [
         'alert_id' => $alertId,
         'requires_consent' => true,
-        'prompt' => 'It sounds like you may be going through something serious. Would you like a counselor from your school guidance office to contact you? You can choose yes or no. You do not have to handle this alone.',
+        'prompt' => $consentPrompts[array_rand($consentPrompts)],
         'emergency_guidance' => $emergencyGuidance
     ];
+}
+
+// ============================================================
+// SAVE ADDITIONAL CRISIS SUPPORT MESSAGES
+// ============================================================
+
+$supplementalMessageIds = [];
+
+if ($crisisSupport !== null) {
+    $supplementalMessages = [];
+
+    // Counselor consent prompt.
+    if (!empty($crisisSupport['prompt'])) {
+        $supplementalMessages[] = $crisisSupport['prompt'];
+    }
+
+    // Emergency guidance message.
+    $guidance = $crisisSupport['emergency_guidance'] ?? null;
+
+    if (!empty($guidance['message'])) {
+        $supplementalMessages[] = $guidance['message'];
+    }
+
+    // Individual emergency resource messages.
+    foreach ($guidance['resources'] ?? [] as $resource) {
+        $contacts = implode(', ', $resource['contacts'] ?? []);
+
+        $supplementalMessages[] =
+            "{$resource['name']} ({$resource['availability']}): {$contacts}";
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO chat_messages (session_id, sender, message)
+         VALUES (:session_id, :sender, :message)
+         RETURNING id'
+    );
+
+    foreach ($supplementalMessages as $message) {
+        $stmt->execute([
+            'session_id' => $sessionId,
+            'sender' => 'assistant',
+            'message' => $message
+        ]);
+
+        $supplementalMessageIds[] = (int) $stmt->fetchColumn();
+    }
 }
 
 // ============================================================
@@ -466,7 +574,6 @@ $stmt->execute([
 $studentMessageCount = (int) $stmt->fetchColumn();
 
 if ($studentMessageCount % 10 === 0) {
-
     try {
         // Retrieve the latest 20 messages for summarization.
         $stmt = $pdo->prepare(
@@ -551,6 +658,7 @@ api_response(
         'session_id' => $sessionId,
         'student_message_id' => (int) $studentMessageId,
         'assistant_message_id' => (int) $assistantMessageId,
+        'supplemental_message_ids' => $supplementalMessageIds,
         'response' => $assistantMessage,
         'crisis_support' => $crisisSupport,
         'crisis_detection' => [
