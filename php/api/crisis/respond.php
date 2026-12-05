@@ -39,7 +39,10 @@ $studentResponse = $decision === 'yes'
 
 $alert = null;
 
-// Lock the alert and save the student's decision.
+// ============================================================
+// LOCK ALERT AND SAVE STUDENT DECISION
+// ============================================================
+
 try {
     $pdo->beginTransaction();
 
@@ -72,7 +75,7 @@ try {
         api_response(false, 'This crisis alert has already been processed.', null, 409);
     }
 
-    // Save the student's exact quick-reply selection.
+    // Save the student's quick-reply selection.
     $stmt = $pdo->prepare(
         "INSERT INTO chat_messages (session_id, sender, message)
          VALUES (:session_id, 'student', :message)"
@@ -82,6 +85,10 @@ try {
         'session_id' => $alert['session_id'],
         'message' => $studentResponse
     ]);
+
+    // --------------------------------------------------------
+    // STUDENT DECLINES COUNSELOR ASSISTANCE
+    // --------------------------------------------------------
 
     if ($decision === 'no') {
         $acknowledgment =
@@ -95,7 +102,9 @@ try {
              WHERE id = :alert_id"
         );
 
-        $stmt->execute(['alert_id' => $alertId]);
+        $stmt->execute([
+            'alert_id' => $alertId
+        ]);
 
         $stmt = $pdo->prepare(
             "INSERT INTO chat_messages (session_id, sender, message)
@@ -115,14 +124,17 @@ try {
             'student_response' => $studentResponse,
             'assistant_response' => $acknowledgment,
             'notifications_sent' => 0,
-            'notifications_failed' => 0
+            'notifications_failed' => 0,
+            'notifications_skipped' => 0
         ]);
     }
 
-    // Record consent and immediately move the alert out of
-    // awaiting_consent so duplicate requests cannot process it.
-    // "failed" is a temporary processing status until email results
-    // determine the final status.
+    // --------------------------------------------------------
+    // STUDENT GIVES CONSENT
+    // --------------------------------------------------------
+
+    // Move the alert out of awaiting_consent to prevent
+    // duplicate requests from triggering another email attempt.
     $stmt = $pdo->prepare(
         "UPDATE crisis_alerts
          SET consent_given = TRUE,
@@ -133,7 +145,9 @@ try {
          WHERE id = :alert_id"
     );
 
-    $stmt->execute(['alert_id' => $alertId]);
+    $stmt->execute([
+        'alert_id' => $alertId
+    ]);
 
     $pdo->commit();
 
@@ -144,20 +158,31 @@ try {
 
     error_log('CampusPulse consent error: ' . $e->getMessage());
 
-    api_response(false, 'Unable to record your decision. Please try again.', null, 500);
+    api_response(
+        false,
+        'Unable to record your decision. Please try again.',
+        null,
+        500
+    );
 }
 
-// Consent is now recorded. Repeated requests cannot trigger
-// another notification attempt for this alert.
+// ============================================================
+// RETRIEVE ACTIVE COUNSELORS AND EMAIL PREFERENCES
+// ============================================================
 
-// Retrieve all active counselors.
 try {
     $stmt = $pdo->prepare(
-        "SELECT id, display_name, email
-         FROM users
-         WHERE role = 'counselor'
-           AND status = 'active'
-         ORDER BY id ASC"
+        "SELECT
+            u.id,
+            u.display_name,
+            u.email,
+            cp.email_high_risk_alerts
+         FROM users u
+         LEFT JOIN counselor_profiles cp
+            ON cp.user_id = u.id
+         WHERE u.role = 'counselor'
+           AND u.status = 'active'
+         ORDER BY u.id ASC"
     );
 
     $stmt->execute();
@@ -170,46 +195,76 @@ try {
     $counselors = [];
 }
 
+// ============================================================
+// EMAIL NOTIFICATION COUNTERS
+// ============================================================
+
 $sentCount = 0;
 $failedCount = 0;
+$skippedCount = 0;
+$eligibleCounselorCount = 0;
 $counselorCount = count($counselors);
 
+// ============================================================
+// SEND CRISIS NOTIFICATION EMAILS
+// ============================================================
+
 if ($counselorCount > 0) {
-    try {
-        $emailService = new GmailEmailService();
+    $eligibleCounselors = [];
 
-        $studentName = htmlspecialchars(
-            $user['display_name'] ?? 'Student',
-            ENT_QUOTES,
-            'UTF-8'
+    foreach ($counselors as $counselor) {
+        $receivesHighRiskEmails = in_array(
+            $counselor['email_high_risk_alerts'],
+            [true, 1, '1', 't', 'true'],
+            true
         );
 
-        $studentEmail = htmlspecialchars(
-            $user['email'] ?? '',
-            ENT_QUOTES,
-            'UTF-8'
-        );
+        if (!$receivesHighRiskEmails) {
+            $skippedCount++;
+            continue;
+        }
 
-        $category = htmlspecialchars(
-            $alert['trigger_category'],
-            ENT_QUOTES,
-            'UTF-8'
-        );
+        $eligibleCounselors[] = $counselor;
+    }
 
-        $subject = 'CampusPulse - Student Requested Counselor Support';
+    $eligibleCounselorCount = count($eligibleCounselors);
 
-        $html = "
-            <h2>Student Support Request</h2>
-            <p>A student has consented to being contacted by a school counselor.</p>
-            <p><strong>Student:</strong> {$studentName}</p>
-            <p><strong>Email:</strong> {$studentEmail}</p>
-            <p><strong>Alert ID:</strong> {$alertId}</p>
-            <p><strong>Detected category:</strong> {$category}</p>
-            <p>Please review this request and follow up with the student.</p>
-            <p>This notification was generated by CampusPulse.</p>
-        ";
+    if ($eligibleCounselorCount > 0) {
+        try {
+            $emailService = new GmailEmailService();
 
-        $plainText = "
+            $studentName = htmlspecialchars(
+                $user['display_name'] ?? 'Student',
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+            $studentEmail = htmlspecialchars(
+                $user['email'] ?? '',
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+            $category = htmlspecialchars(
+                $alert['trigger_category'],
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+            $subject = 'CampusPulse - Student Requested Counselor Support';
+
+            $html = "
+                <h2>Student Support Request</h2>
+                <p>A student has consented to being contacted by a school counselor.</p>
+                <p><strong>Student:</strong> {$studentName}</p>
+                <p><strong>Email:</strong> {$studentEmail}</p>
+                <p><strong>Alert ID:</strong> {$alertId}</p>
+                <p><strong>Detected category:</strong> {$category}</p>
+                <p>Please review this request and follow up with the student.</p>
+                <p>This notification was generated by CampusPulse.</p>
+            ";
+
+            $plainText = "
 Student Support Request
 
 A student has consented to being contacted by a school counselor.
@@ -222,69 +277,87 @@ Detected category: {$alert['trigger_category']}
 Please review this request and follow up with the student.
 
 This notification was generated by CampusPulse.
-        ";
+            ";
 
-        foreach ($counselors as $counselor) {
-            try {
-                $result = $emailService->sendEmail(
-                    $counselor['email'],
-                    $subject,
-                    $html,
-                    $plainText
-                );
+            foreach ($eligibleCounselors as $counselor) {
+                try {
+                    $result = $emailService->sendEmail(
+                        $counselor['email'],
+                        $subject,
+                        $html,
+                        $plainText
+                    );
 
-                if (!empty($result['success'])) {
-                    $sentCount++;
-                } else {
+                    if (!empty($result['success'])) {
+                        $sentCount++;
+                    } else {
+                        $failedCount++;
+                    }
+
+                } catch (Throwable $e) {
                     $failedCount++;
+
+                    error_log(
+                        'CampusPulse counselor email failed for counselor ID ' .
+                        $counselor['id'] . ': ' . $e->getMessage()
+                    );
                 }
-
-            } catch (Throwable $e) {
-                $failedCount++;
-
-                error_log(
-                    'CampusPulse counselor email failed for counselor ID ' .
-                    $counselor['id'] . ': ' . $e->getMessage()
-                );
             }
+
+        } catch (Throwable $e) {
+            $failedCount = $eligibleCounselorCount;
+
+            error_log(
+                'CampusPulse Gmail initialization failed: ' . $e->getMessage()
+            );
         }
-
-    } catch (Throwable $e) {
-        $failedCount = $counselorCount;
-
-        error_log(
-            'CampusPulse Gmail initialization failed: ' . $e->getMessage()
-        );
     }
 }
 
-// Only report success if every active counselor was notified.
+// ============================================================
+// DETERMINE FINAL NOTIFICATION STATUS
+// ============================================================
+
+// The alert is considered successfully notified only when
+// at least one eligible counselor exists and every eligible
+// counselor successfully receives the email.
 $allSent = (
-    $counselorCount > 0 &&
-    $sentCount === $counselorCount &&
+    $eligibleCounselorCount > 0 &&
+    $sentCount === $eligibleCounselorCount &&
     $failedCount === 0
 );
 
 $finalStatus = $allSent ? 'sent' : 'failed';
 
+// ============================================================
+// STUDENT ACKNOWLEDGMENT
+// ============================================================
+
 if ($allSent) {
     $acknowledgment =
-        'Thank you for letting us know. Your request for assistance has been recorded, and the school guidance counselors have been notified. You do not have to handle everything alone.';
+        'Thank you for letting us know. Your request for assistance has been recorded, and the counselors who receive email notifications have been notified.';
 
-} elseif ($sentCount > 0) {
+} elseif ($eligibleCounselorCount === 0 && $counselorCount > 0) {
     $acknowledgment =
-        'Your request for assistance has been recorded. However, we could not notify all school counselors. Please contact your school guidance office directly if you need support.';
+        'Your request for assistance has been recorded. However, school counselors have currently disabled email notifications. Please contact your school guidance office directly if you need support.';
 
 } elseif ($counselorCount === 0) {
     $acknowledgment =
-        'Your request for assistance has been recorded, but there are currently no active school counselors available to notify. Please contact your school guidance office directly if you need support.';
+        'Your request for assistance has been recorded, but there are currently no active school counselors available. Please contact your school guidance office directly if you need support.';
+
+} elseif ($sentCount > 0) {
+    $acknowledgment =
+        'Your request for assistance has been recorded. However, we could not notify all eligible school counselors. Please contact your school guidance office directly if you need support.';
 
 } else {
     $acknowledgment =
-        'Your request for assistance has been recorded, but we could not notify the school counselors. Please contact your school guidance office directly if you need support.';
+        'Your request for assistance has been recorded, but we could not notify the eligible school counselors. Please contact your school guidance office directly if you need support.';
 }
 
-// Save the final notification status and assistant acknowledgment.
+// ============================================================
+// SAVE FINAL NOTIFICATION STATUS AND ACKNOWLEDGMENT
+// ============================================================
+
 try {
     $pdo->beginTransaction();
 
@@ -300,11 +373,11 @@ try {
            AND consent_given = TRUE"
     );
 
-    $stmt->execute([
-        'status' => $finalStatus,
-        'all_sent' => $allSent,
-        'alert_id' => $alertId
-    ]);
+    $stmt->bindValue(':status', $finalStatus, PDO::PARAM_STR);
+    $stmt->bindValue(':all_sent', $allSent ? 'true' : 'false', PDO::PARAM_STR);
+    $stmt->bindValue(':alert_id', $alertId, PDO::PARAM_INT);
+
+    $stmt->execute();
 
     $stmt = $pdo->prepare(
         "INSERT INTO chat_messages (session_id, sender, message)
@@ -335,17 +408,22 @@ try {
     );
 }
 
+// ============================================================
+// RETURN RESULT
+// ============================================================
+
 api_response(
     true,
     $allSent
-        ? 'Your request was sent to all active counselors.'
-        : 'Your consent was recorded, but counselor notification was unsuccessful or incomplete.',
+        ? 'Your request was sent to all counselors who enabled email notifications.'
+        : 'Your consent was recorded, but counselor email notification was skipped or unsuccessful.',
     [
         'alert_id' => (int) $alertId,
         'status' => $finalStatus,
         'student_response' => $studentResponse,
         'assistant_response' => $acknowledgment,
         'notifications_sent' => $sentCount,
-        'notifications_failed' => $failedCount
+        'notifications_failed' => $failedCount,
+        'notifications_skipped' => $skippedCount
     ]
 );

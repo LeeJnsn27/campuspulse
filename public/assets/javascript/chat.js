@@ -1,3 +1,4 @@
+
 (function () {
   "use strict";
 
@@ -17,7 +18,6 @@
   const crisisModal = document.getElementById("crisisConsentModal");
   const consentYesButton = document.getElementById("btnCrisisConsentYes");
   const consentNoButton = document.getElementById("btnCrisisConsentNo");
-  const portalLayout = document.querySelector(".portal-layout");
 
   let currentSessionId = "";
   let csrfToken = "";
@@ -57,13 +57,11 @@
   // ==========================================
 
   function renderMessageContent(bubble, message, sender) {
-    // Student messages remain plain text.
     if (sender === "student") {
       bubble.textContent = message;
       return;
     }
 
-    // Fall back to plain text if the libraries aren't available.
     if (!window.marked || !window.DOMPurify) {
       bubble.textContent = message;
       return;
@@ -171,12 +169,8 @@
     updateChatControls();
   }
 
-  // Prevent Escape from dismissing the required consent dialog.
   document.addEventListener("keydown", (event) => {
-    if (
-      pendingConsentAlert &&
-      event.key === "Escape"
-    ) {
+    if (pendingConsentAlert && event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -248,7 +242,6 @@
 
         position = Math.min(position + chunkSize, message.length);
 
-        // Re-render Markdown as each chunk arrives.
         renderMessageContent(
           bubble,
           message.slice(0, position),
@@ -302,11 +295,7 @@
     if (isRespondingConsent || !pendingConsentAlert) return;
 
     isRespondingConsent = true;
-
-    // Immediately replace the consent prompt with the chat input.
     hideConsentModal();
-
-    // Keep the chat input disabled while processing.
     updateChatControls();
 
     try {
@@ -324,8 +313,6 @@
 
       const data = result.data || {};
 
-      // The PHP endpoint already saves both messages.
-      // Render them here without sending them to Gemini again.
       if (data.student_response) {
         appendMessage(data.student_response, "student");
       }
@@ -352,7 +339,10 @@
         try {
           await loadMessages(currentSessionId);
         } catch (reloadError) {
-          console.error("Unable to refresh crisis consent state:", reloadError);
+          console.error(
+            "Unable to refresh crisis consent state:",
+            reloadError
+          );
         }
       } else {
         showConsentModal();
@@ -384,6 +374,19 @@
   // SESSIONS
   // ==========================================
 
+  function showNewSessionPlaceholder() {
+    if (!sessionSelect) return;
+
+    sessionSelect.innerHTML = "";
+
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Session #1 (New)";
+    option.selected = true;
+
+    sessionSelect.appendChild(option);
+  }
+
   async function loadSessions() {
     if (!sessionSelect) return [];
 
@@ -396,7 +399,10 @@
       const option = document.createElement("option");
 
       option.value = String(session.id);
-      option.textContent = `Session #${session.id} (${session.status})`;
+
+      const sessionNumber = session.session_number ?? session.id;
+
+      option.textContent = `Session #${sessionNumber} (${session.status})`;
 
       sessionSelect.appendChild(option);
     });
@@ -485,7 +491,7 @@
   // ==========================================
   // CRISIS SUPPORT
   // ==========================================
-  
+
   async function showCrisisSupport(crisisSupport) {
     if (!crisisSupport || crisisSupport.requires_consent !== true) return;
 
@@ -527,7 +533,6 @@
     await typeMessage(formattedGuidance.trim(), "assistant");
   }
 
-
   // ==========================================
   // SEND MESSAGE
   // ==========================================
@@ -545,14 +550,19 @@
     isSending = true;
     updateChatControls();
 
-    appendMessage(message, "student");
-
-    const typingBubble = showTypingIndicator();
+    let typingBubble = null;
 
     try {
+      // Create the actual session first if this is the student's first chat.
       if (!currentSessionId) {
         await createSession();
       }
+
+      // Display the student's message after the welcome message.
+      appendMessage(message, "student");
+
+      // Show the typing indicator while waiting for the response.
+      typingBubble = showTypingIndicator();
 
       const result = await apiRequest(`${API_BASE}/chat/send.php`, {
         method: "POST",
@@ -566,7 +576,10 @@
         })
       });
 
-      typingBubble.remove();
+      if (typingBubble) {
+        typingBubble.remove();
+        typingBubble = null;
+      }
 
       const reply = result.data?.response;
 
@@ -583,7 +596,9 @@
       }
 
     } catch (error) {
-      typingBubble.remove();
+      if (typingBubble) {
+        typingBubble.remove();
+      }
 
       showError(
         error.message || "Unable to send your message. Please try again."
@@ -678,6 +693,9 @@
 
       const selectedSessionId = sessionSelect.value;
 
+      // Ignore the placeholder option.
+      if (!selectedSessionId) return;
+
       isLoading = true;
       updateChatControls();
 
@@ -712,7 +730,10 @@
 
         await loadMessages(currentSessionId);
       } else {
+        // No database session exists yet.
+        // Show the welcome message and Session #1 placeholder.
         showWelcomeMessage();
+        showNewSessionPlaceholder();
       }
 
     } catch (error) {

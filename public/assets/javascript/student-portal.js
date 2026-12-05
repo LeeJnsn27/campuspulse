@@ -301,6 +301,7 @@
 
   const routes = {
     chat: "chat.php",
+    mood: "mood-tracker.php",
     book: "book-counselor.php",
     schedule: "schedule.php",
     preferences: "preferences.php",
@@ -312,6 +313,7 @@
 
   const pageKeys = {
     "chat.php": "chat",
+    "mood-tracker.php": "mood",
     "book-counselor.php": "book",
     "schedule.php": "schedule",
     "preferences.php": "preferences",

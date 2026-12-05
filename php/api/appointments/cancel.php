@@ -9,13 +9,14 @@ require_once __DIR__ . '/../../services/google-calendar/google-calendar-service.
 require_method('POST');
 require_csrf_token();
 
-$student = require_authentication($pdo);
+$user = require_authentication($pdo);
 
-// Only students can cancel their appointments.
-if ($student['role'] !== 'student') {
+$role = $user['role'] ?? '';
+
+if (!in_array($role, ['student', 'counselor'], true)) {
     api_response(
         false,
-        'Only students can cancel appointments.',
+        'You are not authorized to cancel appointments.',
         null,
         403
     );
@@ -40,13 +41,16 @@ if ($appointmentId === false || $appointmentId === null) {
 }
 
 $googleEventId = null;
-$calendarId = null;
-$calendar = null;
 
 try {
     $pdo->beginTransaction();
 
-    // Retrieve and lock the student's own appointment.
+    // Students can cancel their own appointments.
+    // Counselors can cancel appointments assigned to them.
+    $ownershipColumn = $role === 'student'
+        ? 'a.student_id'
+        : 'a.counselor_id';
+
     $stmt = $pdo->prepare(
         'SELECT
             a.id,
@@ -60,13 +64,13 @@ try {
          LEFT JOIN counselor_profiles cp
             ON cp.user_id = a.counselor_id
          WHERE a.id = :appointment_id
-           AND a.student_id = :student_id
+           AND ' . $ownershipColumn . ' = :user_id
          FOR UPDATE OF a'
     );
 
     $stmt->execute([
         'appointment_id' => $appointmentId,
-        'student_id' => $student['id']
+        'user_id' => $user['id']
     ]);
 
     $appointment = $stmt->fetch();
@@ -121,7 +125,6 @@ try {
             );
         }
 
-        // Remove the synchronization record after deleting the event.
         $stmt = $pdo->prepare(
             'DELETE FROM calendar_syncs
              WHERE appointment_id = :appointment_id'

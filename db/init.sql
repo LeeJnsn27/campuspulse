@@ -103,10 +103,6 @@ CREATE TABLE user_preferences (
 -- ============================================================
 -- 4.2 USER AI PREFERENCES
 -- Stores individual student preferences for AI personalization.
---
--- primary_goal: One selected primary goal.
--- external_stressors: Multiple selected stressors.
--- preferred_tone: One selected AI communication tone.
 -- ============================================================
 
 CREATE TABLE user_ai_preferences (
@@ -135,7 +131,8 @@ CREATE INDEX idx_users_role_status
 
 -- ============================================================
 -- 5. COUNSELOR PROFILES
--- Stores additional information for counselor accounts.
+-- Stores additional information and email notification
+-- preferences for counselor accounts.
 -- ============================================================
 
 CREATE TABLE counselor_profiles (
@@ -146,6 +143,9 @@ CREATE TABLE counselor_profiles (
     display_name VARCHAR(150) NOT NULL,
     specialization VARCHAR(150),
     calendar_id VARCHAR(255),
+
+    email_high_risk_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+    email_session_reminders BOOLEAN NOT NULL DEFAULT TRUE,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -160,9 +160,9 @@ CREATE TABLE counselor_profiles (
 
 -- ============================================================
 -- 6. COUNSELOR SCHEDULES
--- Stores each counselor's recurring weekly working hours.
+-- Stores recurring weekly working hours.
 --
--- day_of_week uses ISO weekdays:
+-- ISO weekdays:
 -- 1 = Monday
 -- 2 = Tuesday
 -- 3 = Wednesday
@@ -170,9 +170,6 @@ CREATE TABLE counselor_profiles (
 -- 5 = Friday
 -- 6 = Saturday
 -- 7 = Sunday
---
--- Multiple schedule periods per day are supported.
--- Example: morning and afternoon working periods.
 -- ============================================================
 
 CREATE TABLE counselor_schedules (
@@ -306,7 +303,14 @@ CREATE INDEX idx_mood_entries_user_recorded
 
 -- ============================================================
 -- 10. CRISIS ALERTS
--- Stores detected distress events and consent status.
+-- Stores detected distress events, consent status,
+-- notification delivery, and counselor handling.
+--
+-- Counselor handling statuses:
+-- open        = Available for any counselor to claim.
+-- assigned    = Claimed by a counselor.
+-- in_progress = Counselor is actively handling the alert.
+-- closed      = Formally closed after appropriate handling.
 -- ============================================================
 
 CREATE TABLE crisis_alerts (
@@ -320,6 +324,7 @@ CREATE TABLE crisis_alerts (
     consent_given BOOLEAN NOT NULL DEFAULT FALSE,
     consented_at TIMESTAMPTZ,
 
+    -- Notification delivery status
     status VARCHAR(30) NOT NULL DEFAULT 'detected'
         CHECK (
             status IN (
@@ -332,6 +337,25 @@ CREATE TABLE crisis_alerts (
         ),
 
     sent_at TIMESTAMPTZ,
+
+    -- Counselor handling status
+    counselor_status VARCHAR(20) NOT NULL DEFAULT 'open'
+        CHECK (
+            counselor_status IN (
+                'open',
+                'assigned',
+                'in_progress',
+                'closed'
+            )
+        ),
+
+    -- Counselor responsible for handling this alert
+    assigned_counselor_id BIGINT,
+    assigned_at TIMESTAMPTZ,
+
+    -- Records who formally closed the alert
+    reviewed_by BIGINT,
+    reviewed_at TIMESTAMPTZ,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -346,8 +370,51 @@ CREATE TABLE crisis_alerts (
         REFERENCES chat_sessions(id)
         ON DELETE SET NULL,
 
+    CONSTRAINT fk_crisis_alerts_assigned_counselor
+        FOREIGN KEY (assigned_counselor_id)
+        REFERENCES users(id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_crisis_alerts_reviewer
+        FOREIGN KEY (reviewed_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL,
+
     CONSTRAINT chk_crisis_consent
-        CHECK (consent_given = FALSE OR consented_at IS NOT NULL)
+        CHECK (consent_given = FALSE OR consented_at IS NOT NULL),
+
+    -- Ensures assignment information matches the handling status.
+    CONSTRAINT chk_crisis_assignment
+        CHECK (
+            (
+                counselor_status = 'open'
+                AND assigned_counselor_id IS NULL
+                AND assigned_at IS NULL
+            )
+            OR
+            (
+                counselor_status IN ('assigned', 'in_progress')
+                AND assigned_counselor_id IS NOT NULL
+                AND assigned_at IS NOT NULL
+            )
+            OR
+            counselor_status = 'closed'
+        ),
+
+    -- Only closed alerts may have a review timestamp.
+    CONSTRAINT chk_crisis_review
+        CHECK (
+            (
+                counselor_status IN ('open', 'assigned', 'in_progress')
+                AND reviewed_at IS NULL
+            )
+            OR
+            (
+                counselor_status = 'closed'
+                AND reviewed_at IS NOT NULL
+            )
+        )
 );
 
 CREATE INDEX idx_crisis_alerts_user_created
@@ -356,10 +423,27 @@ CREATE INDEX idx_crisis_alerts_user_created
 CREATE INDEX idx_crisis_alerts_status
     ON crisis_alerts (status);
 
+CREATE INDEX idx_crisis_alerts_counselor_review
+    ON crisis_alerts (counselor_status, created_at);
+
+CREATE INDEX idx_crisis_alerts_assigned_counselor
+    ON crisis_alerts (assigned_counselor_id, counselor_status);
+
+CREATE INDEX idx_crisis_alerts_reviewed_by
+    ON crisis_alerts (reviewed_by);
+
 
 -- ============================================================
 -- 11. APPOINTMENTS
--- Stores student counseling appointment requests.
+-- Stores student counseling appointment requests and
+-- counselor-created escalation appointments.
+--
+-- is_special:
+-- FALSE = Regular appointment; follows counselor availability.
+-- TRUE  = Escalation appointment; may bypass working hours.
+--
+-- crisis_alert_id connects a special appointment to its
+-- originating crisis alert.
 -- ============================================================
 
 CREATE TABLE appointments (
@@ -368,10 +452,16 @@ CREATE TABLE appointments (
     student_id BIGINT NOT NULL,
     counselor_id BIGINT,
 
+    -- Optional link to the originating crisis escalation
+    crisis_alert_id BIGINT,
+
     starts_at TIMESTAMPTZ NOT NULL,
     ends_at TIMESTAMPTZ NOT NULL,
 
     reason TEXT,
+
+    -- Identifies counselor-created escalation appointments
+    is_special BOOLEAN NOT NULL DEFAULT FALSE,
 
     status VARCHAR(20) NOT NULL DEFAULT 'pending'
         CHECK (
@@ -399,7 +489,20 @@ CREATE TABLE appointments (
     CONSTRAINT fk_appointments_counselor
         FOREIGN KEY (counselor_id)
         REFERENCES users(id)
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_appointments_crisis_alert
+        FOREIGN KEY (crisis_alert_id)
+        REFERENCES crisis_alerts(id)
+        ON DELETE RESTRICT,
+
+    -- Special appointments must be linked to a crisis alert.
+    CONSTRAINT chk_appointment_special
+        CHECK (
+            (is_special = FALSE AND crisis_alert_id IS NULL)
+            OR
+            (is_special = TRUE AND crisis_alert_id IS NOT NULL)
+        )
 );
 
 CREATE INDEX idx_appointments_student_starts
@@ -410,6 +513,9 @@ CREATE INDEX idx_appointments_counselor_starts
 
 CREATE INDEX idx_appointments_status_starts
     ON appointments (status, starts_at);
+
+CREATE INDEX idx_appointments_crisis_alert
+    ON appointments (crisis_alert_id);
 
 
 -- ============================================================

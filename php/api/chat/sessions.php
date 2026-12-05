@@ -42,19 +42,32 @@ if ($method === 'POST') {
     );
 }
 
-// Retrieve the authenticated student's chat sessions.
+// Retrieve the authenticated user's chat sessions.
 if ($method === 'GET') {
 
     $stmt = $pdo->prepare(
         'SELECT
             id,
+            session_number,
             status,
             started_at,
             ended_at,
             created_at,
             updated_at
-         FROM chat_sessions
-         WHERE user_id = :user_id
+         FROM (
+            SELECT
+                id,
+                ROW_NUMBER() OVER (
+                    ORDER BY created_at ASC, id ASC
+                ) AS session_number,
+                status,
+                started_at,
+                ended_at,
+                created_at,
+                updated_at
+            FROM chat_sessions
+            WHERE user_id = :user_id
+         ) AS user_sessions
          ORDER BY updated_at DESC'
     );
 

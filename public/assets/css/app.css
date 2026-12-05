@@ -700,7 +700,6 @@ select:focus-visible {
 }
 
 .faq-answer {
-  display: none;
   padding: 12px 20px 16px;
   border-top: 1px solid var(--border-color);
   color: var(--text-muted);
@@ -708,19 +707,11 @@ select:focus-visible {
   line-height: 1.5;
 }
 
-.faq-item.open .faq-answer {
-  display: block;
-}
 
 .faq-chevron {
   transition: transform 0.2s ease;
   font-size: 0.9rem;
 }
-
-.faq-item.open .faq-chevron {
-  transform: rotate(180deg);
-}
-
 /* ==========================================================
    ACCESSIBILITY TOGGLES
    ========================================================== */
@@ -943,6 +934,7 @@ html.large-text .data-table {
   }
 }
 
+/* Existing escalation card style */
 .escalation-card {
   border: 1px solid var(--border-color);
   border-radius: 10px;
@@ -954,6 +946,24 @@ html.large-text .data-table {
 
 .escalation-card:hover {
   border-color: var(--accent-primary);
+}
+
+/* Dynamically rendered escalation items */
+.escalation-item {
+  position: relative;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.escalation-item:hover {
+  border-color: var(--accent-primary) !important;
+  background-color: var(--bg-surface);
+}
+
+.escalation-item:focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 3px;
 }
 
 .risk-pill {
@@ -1004,10 +1014,14 @@ html.large-text .data-table {
   display: none;
   justify-content: flex-end;
   z-index: 60;
+  pointer-events: none;
 }
 
-.drawer-backdrop.open {
+/* Support both class names used by the JavaScript */
+.drawer-backdrop.open,
+.drawer-backdrop.active {
   display: flex;
+  pointer-events: auto;
 }
 
 .drawer-panel {
@@ -1020,6 +1034,7 @@ html.large-text .data-table {
   padding: 24px;
   overflow-y: auto;
   box-shadow: -10px 0 30px rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
 }
 
 /* ==========================================================
@@ -1156,4 +1171,13 @@ body.page-transition-out {
   .switch-wrap {
     flex-shrink: 0;
   }
+}
+
+
+/* Counselor Navbar */
+.counselor-tabs a,
+.counselor-tabs a:hover,
+.counselor-tabs a:focus,
+.counselor-tabs a:visited {
+    text-decoration: none;
 }

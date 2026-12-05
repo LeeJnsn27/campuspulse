@@ -1,0 +1,243 @@
+/* ==========================================================
+   CampusPulse — Counselor Dashboard
+   Styles for the All Active Escalations modal.
+   ========================================================== */
+
+/* Modal backdrop */
+.all-escalations-backdrop {
+    z-index: 55;
+    padding: 24px;
+    background: rgba(8, 15, 28, 0.72);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+/* Main modal panel */
+.all-escalations-panel {
+    width: 100%;
+    max-width: 760px;
+    max-height: min(780px, 88vh);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 26px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--bg-surface);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+    animation: escalationModalEnter 0.2s ease-out;
+}
+
+@keyframes escalationModalEnter {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Header */
+.all-escalations-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.all-escalations-header h2 {
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+}
+
+.all-escalations-count {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+#btnCloseAllEscalations {
+    min-width: 76px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    border-radius: 9px;
+}
+
+/* Scrollable alert list */
+.all-escalations-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 180px;
+    max-height: 490px;
+    overflow-y: auto;
+    padding: 2px 5px 2px 2px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bg-subtle) transparent;
+}
+
+.all-escalations-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.all-escalations-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.all-escalations-list::-webkit-scrollbar-thumb {
+    background: var(--bg-subtle);
+    border-radius: 999px;
+}
+
+/* Individual escalation card */
+.all-escalation-item {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 16px 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 13px;
+    background: var(--bg-page);
+    cursor: pointer;
+    transition:
+        border-color 0.18s ease,
+        background-color 0.18s ease,
+        transform 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.all-escalation-item:hover {
+    border-color: var(--accent-primary);
+    background: var(--bg-surface);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.12);
+}
+
+.all-escalation-item:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 3px;
+}
+
+/* Card heading */
+.all-escalation-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.all-escalation-heading strong {
+    font-size: 0.92rem;
+    font-weight: 750;
+    color: var(--text-primary);
+}
+
+.all-escalation-heading span {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    text-align: right;
+}
+
+/* Concern category */
+.all-escalation-category {
+    width: fit-content;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(127, 164, 232, 0.14);
+    color: var(--accent-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* Description */
+.all-escalation-description {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+/* Loading and empty states */
+.all-escalations-loading,
+.all-escalations-empty {
+    display: grid;
+    place-items: center;
+    min-height: 180px;
+    padding: 24px;
+    border: 1px dashed var(--border-color);
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    text-align: center;
+}
+
+/* Pagination */
+.all-escalations-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.all-escalations-pagination .btn {
+    min-width: 100px;
+    padding: 9px 15px;
+    border-radius: 9px;
+    font-size: 0.82rem;
+}
+
+#allEscalationsPageLabel {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* Responsive layout */
+@media (max-width: 600px) {
+    .all-escalations-backdrop {
+        padding: 12px;
+    }
+
+    .all-escalations-panel {
+        max-height: 92vh;
+        padding: 18px;
+        gap: 16px;
+        border-radius: 15px;
+    }
+
+    .all-escalations-header h2 {
+        font-size: 1.05rem;
+    }
+
+    .all-escalations-list {
+        max-height: 65vh;
+    }
+
+    .all-escalation-item {
+        padding: 13px;
+    }
+
+    .all-escalation-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .all-escalations-pagination {
+        gap: 8px;
+    }
+
+    .all-escalations-pagination .btn {
+        min-width: 0;
+        padding: 8px 12px;
+    }
+}

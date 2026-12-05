@@ -1,0 +1,365 @@
+
+/* ========================================
+   COUNSELOR SETTINGS
+======================================== */
+
+.settings-content {
+  max-width: 1050px;
+}
+
+/* ========================================
+   WEEKLY SCHEDULE CONTAINER
+======================================== */
+
+.schedule-container {
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.schedule-container-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.schedule-container-header > div {
+  min-width: 0;
+}
+
+.schedule-container-header p {
+  margin: 3px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.schedule-add-main {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+}
+
+/* ========================================
+   SCHEDULE GRID
+======================================== */
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.schedule-day {
+  min-width: 0;
+  padding: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.schedule-day:hover {
+  border-color: var(--accent-primary);
+}
+
+.schedule-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 13px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.schedule-day-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.schedule-day-count {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  font-size: 0.7rem;
+}
+
+/* ========================================
+   SCHEDULE CARDS
+======================================== */
+
+.schedule-period-list {
+  display: grid;
+  gap: 10px;
+}
+
+.schedule-period-card {
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, transform 0.18s;
+}
+
+.schedule-period-card:hover,
+.schedule-period-card:focus-visible {
+  border-color: var(--accent-primary);
+  outline: none;
+}
+
+.schedule-period-card:hover {
+  background: var(--bg-surface);
+  transform: translateY(-1px);
+}
+
+.schedule-period-info {
+  min-width: 0;
+}
+
+.schedule-period-time {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.schedule-period-status {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.schedule-period-edit {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.schedule-period-inactive {
+  opacity: 0.55;
+}
+
+.schedule-empty {
+  padding: 12px;
+  color: var(--text-muted);
+  background: var(--bg-page);
+  border: 1px dashed var(--border-color);
+  border-radius: 9px;
+  font-size: 0.77rem;
+  text-align: center;
+}
+
+.schedule-add-day {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px;
+  font-size: 0.77rem;
+}
+
+.schedule-feedback {
+  min-height: 16px;
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+/* ========================================
+   SCHEDULE EDITOR DRAWER
+======================================== */
+
+.schedule-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+
+.schedule-drawer-overlay.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.schedule-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 1001;
+  width: min(380px, 100%);
+  height: 100%;
+  padding: 22px;
+  overflow-y: auto;
+  background: var(--card-bg, var(--bg));
+  border-left: 1px solid var(--border-color);
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.12);
+  transform: translateX(100%);
+  transition: transform 0.22s ease;
+}
+
+.schedule-drawer.open {
+  transform: translateX(0);
+}
+
+body.drawer-open {
+  overflow: hidden;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.drawer-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.drawer-description {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.drawer-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.drawer-field {
+  margin-bottom: 16px;
+}
+
+.drawer-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.drawer-field select,
+.drawer-field input[type="time"] {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  color: inherit;
+  background: var(--input-bg, var(--card-bg, transparent));
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.drawer-active-option {
+  display: flex !important;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500 !important;
+}
+
+.drawer-active-option input {
+  width: auto;
+  min-height: auto;
+}
+
+.drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.drawer-actions button {
+  flex: 1;
+}
+
+.btn-delete-schedule {
+  color: #991B1B;
+  border-color: #FCA5A5;
+}
+
+.drawer-feedback {
+  min-height: 18px;
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+/* ========================================
+   ALERT PREFERENCES
+======================================== */
+
+.settings-alerts {
+  padding: 18px;
+}
+
+.settings-alerts .a11y-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 650px) {
+  .schedule-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-container {
+    padding: 13px;
+  }
+
+  .schedule-container-header {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .schedule-container-header {
+    flex-direction: column;
+  }
+
+  .schedule-add-main {
+    width: 100%;
+  }
+
+  .schedule-drawer {
+    padding: 18px;
+  }
+}

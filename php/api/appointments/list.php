@@ -7,19 +7,17 @@ require_once __DIR__ . '/../../app/request.php';
 
 require_method('GET');
 
-$counselor = require_authentication($pdo);
+$user = require_authentication($pdo);
 
-// Only counselors can retrieve their appointment requests.
-if ($counselor['role'] !== 'counselor') {
+if ($user['role'] !== 'counselor') {
     api_response(
         false,
-        'Only counselors can view counselor appointments.',
+        'Only counselors can retrieve counselor appointments.',
         null,
         403
     );
 }
 
-// Validate optional status filter.
 $status = $_GET['status'] ?? null;
 
 $allowedStatuses = [
@@ -29,42 +27,41 @@ $allowedStatuses = [
     'cancelled'
 ];
 
-if ($status !== null) {
-    if (
-        !is_string($status) ||
-        !in_array($status, $allowedStatuses, true)
-    ) {
-        api_response(
-            false,
-            'Invalid appointment status filter.',
-            null,
-            400
-        );
-    }
+if (
+    $status !== null &&
+    (!is_string($status) || !in_array($status, $allowedStatuses, true))
+) {
+    api_response(false, 'Invalid appointment status filter.', null, 400);
 }
 
-// Retrieve only appointments assigned to this counselor.
-$sql = '
+$sql = "
+    WITH active_students AS (
+        SELECT
+            id,
+            ROW_NUMBER() OVER (ORDER BY id ASC) AS anonymous_number
+        FROM users
+        WHERE role = 'student'
+          AND status = 'active'
+    )
     SELECT
         a.id,
-        a.student_id,
-        u.display_name AS student_name,
-        u.email AS student_email,
-        a.counselor_id,
+        CASE
+            WHEN s.id IS NOT NULL
+                THEN 'STU-' || LPAD(s.anonymous_number::TEXT, 5, '0')
+            ELSE 'Unavailable'
+        END AS anonymous_student_id,
         a.starts_at,
         a.ends_at,
-        a.reason,
         a.status,
-        a.counselor_notes,
-        a.created_at,
-        a.updated_at
+        a.is_special,
+        a.crisis_alert_id
     FROM appointments a
-    INNER JOIN users u ON u.id = a.student_id
+    LEFT JOIN active_students s ON s.id = a.student_id
     WHERE a.counselor_id = :counselor_id
-';
+";
 
 $params = [
-    'counselor_id' => $counselor['id']
+    'counselor_id' => $user['id']
 ];
 
 if ($status !== null) {
@@ -72,16 +69,23 @@ if ($status !== null) {
     $params['status'] = $status;
 }
 
-$sql .= '
-    ORDER BY
-        a.starts_at ASC,
-        a.created_at DESC
-';
+$sql .= ' ORDER BY a.starts_at ASC';
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 
-$appointments = $stmt->fetchAll();
+$appointments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+foreach ($appointments as &$appointment) {
+    $appointment['id'] = (int) $appointment['id'];
+    $appointment['is_special'] = (bool) $appointment['is_special'];
+
+    $appointment['crisis_alert_id'] =
+        $appointment['crisis_alert_id'] !== null
+            ? (int) $appointment['crisis_alert_id']
+            : null;
+}
+unset($appointment);
 
 api_response(
     true,

@@ -4,51 +4,96 @@
 require_once __DIR__ . '/../../app/api-bootstrap.php';
 require_once __DIR__ . '/../../app/auth.php';
 
-// Only GET requests are allowed.
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     header('Allow: GET');
     api_response(false, 'Method not allowed.', null, 405);
 }
 
-// Require authentication.
 $user = require_authentication($pdo);
 
-// Only counselors can view crisis alerts.
 if ($user['role'] !== 'counselor') {
-    api_response(false, 'Only counselors can view crisis alerts.', null, 403);
+    api_response(
+        false,
+        'Only counselors can retrieve counselor appointments.',
+        null,
+        403
+    );
 }
 
-// Retrieve all student-approved crisis alerts.
-// Include failed notifications because some counselors may
-// have received the email even if delivery to others failed.
-$stmt = $pdo->prepare(
-    "SELECT
-        ca.id,
-        ca.user_id AS student_id,
-        u.display_name AS student_name,
-        u.email AS student_email,
-        ca.trigger_category,
-        ca.status,
-        ca.created_at,
-        ca.consented_at,
-        ca.sent_at
-     FROM crisis_alerts ca
-     INNER JOIN users u ON u.id = ca.user_id
-     WHERE ca.consent_given = TRUE
-       AND ca.status IN ('sent', 'failed')
-     ORDER BY ca.created_at DESC
-     LIMIT 50"
-);
+$status = $_GET['status'] ?? null;
 
-$stmt->execute();
+$allowedStatuses = [
+    'pending',
+    'approved',
+    'declined',
+    'cancelled'
+];
 
-$alerts = $stmt->fetchAll();
+if (
+    $status !== null &&
+    (!is_string($status) || !in_array($status, $allowedStatuses, true))
+) {
+    api_response(false, 'Invalid appointment status filter.', null, 400);
+}
+
+$sql = "
+    WITH active_students AS (
+        SELECT
+            id,
+            ROW_NUMBER() OVER (ORDER BY id ASC) AS anonymous_number
+        FROM users
+        WHERE role = 'student'
+          AND status = 'active'
+    )
+    SELECT
+        a.id,
+        CASE
+            WHEN s.id IS NOT NULL
+                THEN 'STU-' || LPAD(s.anonymous_number::TEXT, 5, '0')
+            ELSE 'Unavailable'
+        END AS anonymous_student_id,
+        a.starts_at,
+        a.ends_at,
+        a.status,
+        a.is_special,
+        a.crisis_alert_id
+    FROM appointments a
+    LEFT JOIN active_students s ON s.id = a.student_id
+    WHERE a.counselor_id = :counselor_id
+";
+
+$params = [
+    'counselor_id' => $user['id']
+];
+
+if ($status !== null) {
+    $sql .= ' AND a.status = :status';
+    $params['status'] = $status;
+}
+
+$sql .= ' ORDER BY a.starts_at ASC';
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+
+$appointments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+foreach ($appointments as &$appointment) {
+    $appointment['id'] = (int) $appointment['id'];
+    $appointment['is_special'] = (bool) $appointment['is_special'];
+
+    $appointment['crisis_alert_id'] =
+        $appointment['crisis_alert_id'] !== null
+            ? (int) $appointment['crisis_alert_id']
+            : null;
+}
+unset($appointment);
 
 api_response(
     true,
-    'Crisis alerts retrieved successfully.',
+    'Appointments retrieved successfully.',
     [
-        'alerts' => $alerts,
-        'count' => count($alerts)
+        'appointments' => $appointments,
+        'count' => count($appointments)
     ]
 );

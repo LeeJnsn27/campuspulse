@@ -100,16 +100,6 @@
     </main>
   </div>
 
-  <div class="theme-fab-group">
-    <button
-      id="btnToggleTheme"
-      type="button"
-      class="icon-fab"
-      title="Toggle Light/Dark Theme"
-      aria-label="Toggle light and dark theme"
-    >&#9789;</button>
-  </div>
-
   <script src="../../assets/javascript/student-portal.js"></script>
 </body>
 </html>

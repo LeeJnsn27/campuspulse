@@ -1,9 +1,21 @@
+<?php
+require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
+?>
+
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CampusPulse — Student Registration</title>
+
+  <script>
+    (function () {
+      const theme = localStorage.getItem("campulse_theme") || "light";
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+
   <link rel="stylesheet" href="../../assets/css/app.css" />
 </head>
 <body>

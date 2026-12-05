@@ -21,13 +21,19 @@ $score = filter_var(
     FILTER_VALIDATE_INT
 );
 
-$category = trim($data['mood_category'] ?? '');
+$category = $data['mood_category'] ?? '';
+
+if (!is_string($category)) {
+    api_response(false, 'A valid mood category is required.', null, 400);
+}
+
+$category = trim($category);
 
 if ($score === false || $score === null || $score < 1 || $score > 5) {
     api_response(false, 'Mood score must be between 1 and 5.', null, 400);
 }
 
-if ($category === '' || strlen($category) > 40) {
+if ($category === '' || mb_strlen($category) > 40) {
     api_response(false, 'A mood category is required and must not exceed 40 characters.', null, 400);
 }
 

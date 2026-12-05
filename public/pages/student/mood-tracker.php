@@ -4,51 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CampusPulse â€” Mood Tracker</title>
-  <script>
-    (function () {
-      const theme = localStorage.getItem("campulse_theme") || "light";
-      document.documentElement.setAttribute("data-theme", theme);
-    })();
-  </script>
+
+  <script src="../../assets/javascript/accessibility-init.js"></script>
+
   <link rel="stylesheet" href="../../assets/css/app.css" />
 </head>
 <body>
   <div class="portal-layout">
-    <aside id="sidebar" class="sidebar">
-      <div>
-        <div class="sidebar-top">
-          <div class="brand-badge">
-            <span class="brand-dot">~</span>
-            <span class="brand-text">CampusPulse</span>
-          </div>
-          <button id="btnCollapseSidebar" type="button" class="collapse-btn" title="Toggle sidebar">&#9776;</button>
-        </div>
 
-        <ul class="nav-list">
-          <li><button type="button" class="nav-item-btn" data-nav="chat"><span class="nav-label">AI Chat</span></button></li>
-          <li><button type="button" class="nav-item-btn active" data-nav="mood"><span class="nav-label">Mood Tracker</span></button></li>
-          <li><button type="button" class="nav-item-btn" data-nav="forum"><span class="nav-label">Community Forum</span></button></li>
-          <li><button type="button" class="nav-item-btn" data-nav="book"><span class="nav-label">Book Counselor</span></button></li>
-          <li><button type="button" class="nav-item-btn" data-nav="schedule"><span class="nav-label">My Schedule</span></button></li>
-          <li><button type="button" class="nav-item-btn" data-nav="preferences"><span class="nav-label">Preferences</span></button></li>
-          <li><button type="button" class="nav-item-btn" data-nav="faqs"><span class="nav-label">FAQs</span></button></li>
-          <li><button type="button" class="nav-item-btn" data-nav="accessibility"><span class="nav-label">Accessibility</span></button></li>
-        </ul>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="sidebar-anon-box">
-          <span class="anon-avatar"></span>
-          <div class="sidebar-anon-meta">
-            <div style="font-size: 0.72rem; color: var(--text-muted);">Anonymous ID</div>
-            <div id="sidebarAnonId" style="font-size: 0.85rem; font-weight: 700;">a7f3...9b2c</div>
-          </div>
-        </div>
-        <button id="btnSignOut" type="button" class="btn" style="width: 100%; padding: 8px 12px;">
-          <span class="nav-label">Sign Out</span>
-        </button>
-      </div>
-    </aside>
+    <?php require_once __DIR__ . '/../../components/student-sidebar.php'; ?>
 
     <main class="portal-main">
       <div class="page-topbar">
@@ -69,11 +33,11 @@
           <div class="pref-section">
             <div class="pref-section-title">Select your mood level</div>
             <div id="moodLevelGroup" class="chip-group" role="radiogroup" aria-label="Mood level">
-              <button type="button" class="pref-chip" data-score="1" data-mood="Very Bad" aria-pressed="false">ðŸ˜ž Very Bad</button>
-              <button type="button" class="pref-chip" data-score="2" data-mood="Bad" aria-pressed="false">ðŸ˜• Bad</button>
-              <button type="button" class="pref-chip" data-score="3" data-mood="Neutral" aria-pressed="false">ðŸ˜ Neutral</button>
-              <button type="button" class="pref-chip" data-score="4" data-mood="Good" aria-pressed="false">ðŸ™‚ Good</button>
-              <button type="button" class="pref-chip" data-score="5" data-mood="Great" aria-pressed="false">ðŸ˜„ Great</button>
+              <button type="button" class="pref-chip" data-score="1" data-mood="Very Bad" aria-pressed="false">&#128577; Very Bad</button>
+              <button type="button" class="pref-chip" data-score="2" data-mood="Bad" aria-pressed="false">&#128533; Bad</button>
+              <button type="button" class="pref-chip" data-score="3" data-mood="Neutral" aria-pressed="false">&#128528; Neutral</button>
+              <button type="button" class="pref-chip" data-score="4" data-mood="Good" aria-pressed="false">&#128578; Good</button>
+              <button type="button" class="pref-chip" data-score="5" data-mood="Great" aria-pressed="false">&#128516; Great</button>
             </div>
           </div>
 
@@ -157,10 +121,8 @@
     </main>
   </div>
 
-  <div class="theme-fab-group">
-    <button id="btnToggleTheme" type="button" class="icon-fab" title="Toggle Light/Dark Theme">&#9789;</button>
-  </div>
 
-  <script src="../../assets/javascript/app.js"></script>
+  <script src="../../assets/javascript/student-portal.js"></script>
+  <script src="../../assets/javascript/mood-tracker.js"></script>
 </body>
 </html>

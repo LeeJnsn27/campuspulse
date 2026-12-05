@@ -1,7 +1,35 @@
+
 (() => {
   "use strict";
 
   const API = "/php/api";
+
+  // THEME
+  const THEME_KEY = "campulse_theme";
+  const btnToggleTheme = document.getElementById("btnToggleTheme");
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem(THEME_KEY, theme);
+
+    if (btnToggleTheme) {
+      btnToggleTheme.innerHTML = theme === "dark" ? "&#9728;" : "&#9789;";
+    }
+  }
+
+  // Restore the previously selected theme.
+  const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+  applyTheme(savedTheme);
+
+  // Toggle theme.
+  if (btnToggleTheme) {
+    btnToggleTheme.addEventListener("click", () => {
+      const currentTheme =
+        document.documentElement.getAttribute("data-theme");
+
+      applyTheme(currentTheme === "dark" ? "light" : "dark");
+    });
+  }
 
   async function getCsrfToken() {
     const response = await fetch(`${API}/auth/csrf.php`, {
