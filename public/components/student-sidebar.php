@@ -15,6 +15,11 @@
         </button>
       </li>
       <li>
+        <button type="button" class="nav-item-btn" data-nav="mood">
+          <span class="nav-label">Mood Tracker</span>
+        </button>
+      </li>
+      <li>
         <button type="button" class="nav-item-btn" data-nav="book">
           <span class="nav-label">Book Counselor</span>
         </button>
