@@ -5,13 +5,92 @@
 --
 -- Creates:
 --   5 counselor accounts
---   20 student accounts
+--   50 student accounts
 --   Counselor profiles and schedules
---   7 days of mood tracking records
---   20 sample chat sessions with messages
+--   7 days of varied mood tracking records (350 entries)
+--   50 sample chat sessions with messages
 --   3 consented crisis alerts
 --
--- Password for all seeded accounts: password123
+-- PASSWORD FOR ALL SEEDED ACCOUNTS: password123
+--
+-- LOGIN CREDENTIALS
+--
+-- COUNSELOR ACCOUNTS
+--   Demo Email Counselor
+--   Email:    jrcofreros22@gmail.com
+--   Password: password123
+--   Purpose:  Real Gmail API testing account
+--
+--   Dr. Amara Reyes
+--   Email:    counselor.amara@campuspulse.test
+--   Password: password123
+--
+--   Dr. Miguel Santos
+--   Email:    counselor.miguel@campuspulse.test
+--   Password: password123
+--
+--   Ms. Sofia Navarro
+--   Email:    counselor.sofia@campuspulse.test
+--   Password: password123
+--
+--   Mr. Daniel Cruz
+--   Email:    counselor.daniel@campuspulse.test
+--   Password: password123
+--
+-- STUDENT ACCOUNTS
+--   All student accounts use password123.
+--
+--   student01@campuspulse.test
+--   student02@campuspulse.test
+--   student03@campuspulse.test
+--   student04@campuspulse.test
+--   student05@campuspulse.test
+--   student06@campuspulse.test
+--   student07@campuspulse.test
+--   student08@campuspulse.test
+--   student09@campuspulse.test
+--   student10@campuspulse.test
+--   student11@campuspulse.test
+--   student12@campuspulse.test
+--   student13@campuspulse.test
+--   student14@campuspulse.test
+--   student15@campuspulse.test
+--   student16@campuspulse.test
+--   student17@campuspulse.test
+--   student18@campuspulse.test
+--   student19@campuspulse.test
+--   student20@campuspulse.test
+--   student21@campuspulse.test
+--   student22@campuspulse.test
+--   student23@campuspulse.test
+--   student24@campuspulse.test
+--   student25@campuspulse.test
+--   student26@campuspulse.test
+--   student27@campuspulse.test
+--   student28@campuspulse.test
+--   student29@campuspulse.test
+--   student30@campuspulse.test
+--   student31@campuspulse.test
+--   student32@campuspulse.test
+--   student33@campuspulse.test
+--   student34@campuspulse.test
+--   student35@campuspulse.test
+--   student36@campuspulse.test
+--   student37@campuspulse.test
+--   student38@campuspulse.test
+--   student39@campuspulse.test
+--   student40@campuspulse.test
+--   student41@campuspulse.test
+--   student42@campuspulse.test
+--   student43@campuspulse.test
+--   student44@campuspulse.test
+--   student45@campuspulse.test
+--   student46@campuspulse.test
+--   student47@campuspulse.test
+--   student48@campuspulse.test
+--   student49@campuspulse.test
+--   student50@campuspulse.test
+--
 -- Supply a PHP-generated password hash through psql:
 --   :'password_hash'
 --
@@ -110,7 +189,37 @@ VALUES
 ('Finley Cooper', 'student17@campuspulse.test', :'password_hash', 'student', 'active'),
 ('Dakota Bailey', 'student18@campuspulse.test', :'password_hash', 'student', 'active'),
 ('Harper Kelly', 'student19@campuspulse.test', :'password_hash', 'student', 'active'),
-('Logan Murphy', 'student20@campuspulse.test', :'password_hash', 'student', 'active')
+('Logan Murphy', 'student20@campuspulse.test', :'password_hash', 'student', 'active'),
+('Elliot Gray', 'student21@campuspulse.test', :'password_hash', 'student', 'active'),
+('Peyton Scott', 'student22@campuspulse.test', :'password_hash', 'student', 'active'),
+('Charlie Adams', 'student23@campuspulse.test', :'password_hash', 'student', 'active'),
+('Blake Turner', 'student24@campuspulse.test', :'password_hash', 'student', 'active'),
+('Sydney Flores', 'student25@campuspulse.test', :'password_hash', 'student', 'active'),
+('Kendall Morris', 'student26@campuspulse.test', :'password_hash', 'student', 'active'),
+('Hayden Rogers', 'student27@campuspulse.test', :'password_hash', 'student', 'active'),
+('Payton Ward', 'student28@campuspulse.test', :'password_hash', 'student', 'active'),
+('Robin Hayes', 'student29@campuspulse.test', :'password_hash', 'student', 'active'),
+('Carter Bell', 'student30@campuspulse.test', :'password_hash', 'student', 'active'),
+('Sage Peterson', 'student31@campuspulse.test', :'password_hash', 'student', 'active'),
+('Eden Richardson', 'student32@campuspulse.test', :'password_hash', 'student', 'active'),
+('Micah Wood', 'student33@campuspulse.test', :'password_hash', 'student', 'active'),
+('Remy Watson', 'student34@campuspulse.test', :'password_hash', 'student', 'active'),
+('Jules Brooks', 'student35@campuspulse.test', :'password_hash', 'student', 'active'),
+('Noah Bennett', 'student36@campuspulse.test', :'password_hash', 'student', 'active'),
+('Ari Coleman', 'student37@campuspulse.test', :'password_hash', 'student', 'active'),
+('Tatum Jenkins', 'student38@campuspulse.test', :'password_hash', 'student', 'active'),
+('Lennon Perry', 'student39@campuspulse.test', :'password_hash', 'student', 'active'),
+('Frankie Powell', 'student40@campuspulse.test', :'password_hash', 'student', 'active'),
+('River Long', 'student41@campuspulse.test', :'password_hash', 'student', 'active'),
+('Shiloh Patterson', 'student42@campuspulse.test', :'password_hash', 'student', 'active'),
+('Dallas Hughes', 'student43@campuspulse.test', :'password_hash', 'student', 'active'),
+('Milan Bryant', 'student44@campuspulse.test', :'password_hash', 'student', 'active'),
+('August Russell', 'student45@campuspulse.test', :'password_hash', 'student', 'active'),
+('Winter Griffin', 'student46@campuspulse.test', :'password_hash', 'student', 'active'),
+('Ellis Diaz', 'student47@campuspulse.test', :'password_hash', 'student', 'active'),
+('Marley Hayes', 'student48@campuspulse.test', :'password_hash', 'student', 'active'),
+('Rory Simmons', 'student49@campuspulse.test', :'password_hash', 'student', 'active'),
+('Phoenix Coleman', 'student50@campuspulse.test', :'password_hash', 'student', 'active')
 ON CONFLICT (email) DO NOTHING;
 
 
@@ -233,10 +342,20 @@ ON CONFLICT (
 -- Generates one mood entry per student per day
 -- for the most recent 7 calendar days.
 --
--- 20 students x 7 days = 140 mood entries.
+-- 50 students x 7 days = 350 mood entries.
 --
--- Each day has enough distinct students for the
--- counselor analytics privacy threshold.
+-- Mood categories:
+--   very_bad
+--   stressed
+--   sad
+--   anxious
+--   neutral
+--   okay
+--   happy
+--   very_good
+--
+-- Mood scores range from 1 (lowest) to 5 (highest).
+-- The combination varies by student and date.
 -- ============================================================
 
 WITH students AS (
@@ -262,15 +381,42 @@ mood_data AS (
         days.mood_date,
 
         (
-            1 + (
-                (students.student_number::INTEGER
-                 + EXTRACT(DOY FROM days.mood_date)::INTEGER)
-                % 5
-            )
-        )::SMALLINT AS mood_score
+            (students.student_number::INTEGER
+             + EXTRACT(DOY FROM days.mood_date)::INTEGER)
+            % 8
+        ) AS mood_variant
 
     FROM students
     CROSS JOIN days
+),
+categorized_moods AS (
+    SELECT
+        user_id,
+        mood_date,
+
+        CASE mood_variant
+            WHEN 0 THEN 'very_bad'
+            WHEN 1 THEN 'stressed'
+            WHEN 2 THEN 'sad'
+            WHEN 3 THEN 'anxious'
+            WHEN 4 THEN 'neutral'
+            WHEN 5 THEN 'okay'
+            WHEN 6 THEN 'happy'
+            WHEN 7 THEN 'very_good'
+        END AS mood_category,
+
+        CASE mood_variant
+            WHEN 0 THEN 1
+            WHEN 1 THEN 2
+            WHEN 2 THEN 2
+            WHEN 3 THEN 2
+            WHEN 4 THEN 3
+            WHEN 5 THEN 3
+            WHEN 6 THEN 4
+            WHEN 7 THEN 5
+        END::SMALLINT AS mood_score
+
+    FROM mood_data
 )
 INSERT INTO mood_entries (
     user_id,
@@ -279,32 +425,26 @@ INSERT INTO mood_entries (
     recorded_at
 )
 SELECT
-    mood_data.user_id,
-    mood_data.mood_score,
-
-    CASE mood_data.mood_score
-        WHEN 1 THEN 'very_low'
-        WHEN 2 THEN 'low'
-        WHEN 3 THEN 'neutral'
-        WHEN 4 THEN 'good'
-        WHEN 5 THEN 'very_good'
-    END,
+    categorized_moods.user_id,
+    categorized_moods.mood_score,
+    categorized_moods.mood_category,
 
     (
-        mood_data.mood_date + TIME '12:00'
+        categorized_moods.mood_date + TIME '12:00'
     ) AT TIME ZONE 'Asia/Manila'
 
-FROM mood_data
+FROM categorized_moods
+
 WHERE NOT EXISTS (
     SELECT 1
     FROM mood_entries existing
-    WHERE existing.user_id = mood_data.user_id
+    WHERE existing.user_id = categorized_moods.user_id
       AND existing.recorded_at >= (
-          mood_data.mood_date::TIMESTAMP
+          categorized_moods.mood_date::TIMESTAMP
           AT TIME ZONE 'Asia/Manila'
       )
       AND existing.recorded_at < (
-          (mood_data.mood_date + 1)::TIMESTAMP
+          (categorized_moods.mood_date + 1)::TIMESTAMP
           AT TIME ZONE 'Asia/Manila'
       )
 );
@@ -566,6 +706,21 @@ WHERE user_id IN (
     FROM users
     WHERE email LIKE 'student%@campuspulse.test'
 );
+
+
+-- Verify mood category variety and distribution.
+SELECT
+    mood_category,
+    mood_score,
+    COUNT(*) AS entry_count
+FROM mood_entries
+WHERE user_id IN (
+    SELECT id
+    FROM users
+    WHERE email LIKE 'student%@campuspulse.test'
+)
+GROUP BY mood_category, mood_score
+ORDER BY mood_score, mood_category;
 
 
 -- ============================================================

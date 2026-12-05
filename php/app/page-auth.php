@@ -26,6 +26,11 @@ require_once __DIR__ . '/auth.php';
 
 $user = get_authenticated_user($pdo);
 
+// Portal page destinations.
+$studentDashboard = '/public/pages/student/chat.php';
+$counselorDashboard = '/public/pages/counselor/dashboard.php';
+$loginPage = '/public/pages/auth/login.php';
+
 // Identify the requested page.
 $currentPath = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 
@@ -38,12 +43,12 @@ $isRegisterPage = str_contains($currentPath, '/auth/register.php');
 if ($isLoginPage || $isRegisterPage) {
     if ($user !== null) {
         if ($user['role'] === 'student') {
-            header('Location: /student/chat.php');
+            header("Location: {$studentDashboard}");
             exit;
         }
 
         if ($user['role'] === 'counselor') {
-            header('Location: /counselor/dashboard.php');
+            header("Location: {$counselorDashboard}");
             exit;
         }
     }
@@ -53,23 +58,31 @@ if ($isLoginPage || $isRegisterPage) {
 
 // Protect student and counselor portal pages.
 if ($user === null) {
-    header('Location: /index.php');
+    header("Location: {$loginPage}");
     exit;
 }
 
-if ($user['role'] === 'student' && str_contains($currentPath, '/counselor/')) {
-    header('Location: /student/chat.php');
+// Prevent students from accessing counselor pages.
+if (
+    $user['role'] === 'student' &&
+    str_contains($currentPath, '/counselor/')
+) {
+    header("Location: {$studentDashboard}");
     exit;
 }
 
-if ($user['role'] === 'counselor' && str_contains($currentPath, '/student/')) {
-    header('Location: /counselor/dashboard.php');
+// Prevent counselors from accessing student pages.
+if (
+    $user['role'] === 'counselor' &&
+    str_contains($currentPath, '/student/')
+) {
+    header("Location: {$counselorDashboard}");
     exit;
 }
 
 // Reject unsupported roles.
 if (!in_array($user['role'], ['student', 'counselor'], true)) {
-    header('Location: /index.php');
+    header("Location: {$loginPage}");
     exit;
 }
 
