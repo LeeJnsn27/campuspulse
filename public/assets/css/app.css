@@ -28,6 +28,13 @@
   --shadow-card: 0 10px 30px rgba(47, 65, 86, 0.08);
 }
 
+input[readonly] {
+    background-color: var(--bg-secondary, #e5e7eb);
+    color: var(--text-muted, #6b7280);
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
 
