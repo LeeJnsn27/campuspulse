@@ -56,7 +56,7 @@
               <strong>Mood Tracker:</strong> Record how you feel today, review past check-ins, and spot 30-day patterns.
             </div>
             <div class="bubble bubble-user">
-              <strong>AI Chat &amp; Forum:</strong> Talk through thoughts or join topic-based student discussions.
+              <strong>AI Chat &amp;:</strong> Talk through thoughts.
             </div>
             <div class="bubble bubble-bot">
               <strong>Counseling &amp; Schedule:</strong> Book available slots and keep track of upcoming sessions.

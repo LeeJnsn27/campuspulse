@@ -1,6 +1,8 @@
 
 <?php
 require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
+
+$activeCounselorTab = 'dashboard';
 ?>
 
 <!DOCTYPE html>

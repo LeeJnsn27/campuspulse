@@ -1,3 +1,7 @@
+<?php
+require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
+?>
+
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>

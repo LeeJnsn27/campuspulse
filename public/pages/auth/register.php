@@ -77,10 +77,6 @@ require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
     </footer>
   </div>
 
-  <div class="theme-fab-group">
-    <button id="btnToggleTheme" type="button" class="icon-fab" title="Toggle Light/Dark Theme">&#9789;</button>
-  </div>
-
   <script src="../../assets/javascript/auth.js"></script>
 </body>
 </html>
