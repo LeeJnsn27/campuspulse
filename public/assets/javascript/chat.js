@@ -32,25 +32,11 @@
   ).matches;
 
   // ==========================================
-  // WELCOME MESSAGES
+  // WELCOME MESSAGE
   // ==========================================
 
-  const welcomeMessages = [
-    "Hi! I'm here to listen and help you talk through what's on your mind.",
-    "Hey! How are you feeling today? You can talk to me about anything.",
-    "Welcome back! What's been on your mind lately?",
-    "Hi there! Take your time. I'm here to listen.",
-    "Hey! How's everything going? Feel free to share whatever is on your mind.",
-    "It's good to have you here. What's been happening lately?",
-    "Hello! This is your space to talk, reflect, and let things out.",
-    "Hey there! Want to talk about how your day has been?"
-  ];
-
-  function getRandomWelcomeMessage() {
-    return welcomeMessages[
-      Math.floor(Math.random() * welcomeMessages.length)
-    ];
-  }
+  const welcomeMessage =
+    "Hey there! Want to talk about how your day has been?";
 
   // ==========================================
   // MARKDOWN RENDERING
@@ -280,7 +266,7 @@
 
   function showWelcomeMessage() {
     messagesContainer.innerHTML = "";
-    appendMessage(getRandomWelcomeMessage(), "assistant");
+    appendMessage(welcomeMessage, "assistant");
   }
 
   function showError(message) {
@@ -442,6 +428,7 @@
     return currentSessionId;
   }
 
+
   async function loadMessages(sessionId) {
     if (!sessionId) {
       pendingConsentAlert = null;
@@ -458,18 +445,13 @@
     const messages = result.data?.messages || [];
     const pendingAlert = result.data?.pending_crisis_alert || null;
 
+    // Clear the previous conversation.
     messagesContainer.innerHTML = "";
 
-    const hasWelcomeMessage = messages.some(
-      (message) =>
-        message.sender === "assistant" &&
-        welcomeMessages.includes(message.message?.trim())
-    );
+    // Always display the same welcome message first.
+    appendMessage(welcomeMessage, "assistant");
 
-    if (!hasWelcomeMessage && messages.length === 0) {
-      appendMessage(getRandomWelcomeMessage(), "assistant");
-    }
-
+    // Retrieve and display the actual conversation.
     messages.forEach((message) => {
       appendMessage(
         message.message || "",
@@ -487,6 +469,7 @@
     scrollToBottom(false);
     updateChatControls();
   }
+
 
   // ==========================================
   // CRISIS SUPPORT
@@ -731,7 +714,6 @@
         await loadMessages(currentSessionId);
       } else {
         // No database session exists yet.
-        // Show the welcome message and Session #1 placeholder.
         showWelcomeMessage();
         showNewSessionPlaceholder();
       }

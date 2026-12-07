@@ -46,11 +46,7 @@ require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
         id="aiChatMessages"
         class="panel-card"
         style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;"
-      >
-        <div class="bubble bubble-bot">
-          Hi! I'm here to listen and help you talk through what's on your mind.
-        </div>
-      </div>
+      ></div>
 
       <!-- Normal chat input -->
       <form id="aiChatForm" class="chat-input-row" style="margin-top: 0;">
