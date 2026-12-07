@@ -21,6 +21,7 @@ define('APP_DEBUG', filter_var(
     FILTER_VALIDATE_BOOLEAN
 ));
 define('APP_TIMEZONE', $env['APP_TIMEZONE'] ?? 'Asia/Manila');
+define('APP_URL', rtrim($env['APP_URL'] ?? '', '/'));
 
 // Set application timezone
 if (!in_array(APP_TIMEZONE, timezone_identifiers_list(), true)) {
