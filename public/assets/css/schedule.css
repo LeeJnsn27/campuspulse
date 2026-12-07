@@ -1,43 +1,80 @@
+
 /* ==========================================================
    CampusPulse — schedule.css
    My Schedule page. Load after app.css.
    ========================================================== */
 
 /* ============================================================
-   STUDENT APPOINTMENT SCHEDULE
+   SCHEDULE PANEL
+   ============================================================ */
+
+.schedule-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 760px;
+  padding: 20px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.2));
+  border-radius: 10px;
+  background: var(--card-bg, var(--surface-card, transparent));
+}
+
+/* ============================================================
+   SCHEDULE TABS
+   ============================================================ */
+
+.schedule-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.schedule-tab {
+  padding: 12px 22px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.schedule-tab:hover {
+  color: var(--text-primary);
+}
+
+.schedule-tab.active {
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+}
+
+/* ============================================================
+   APPOINTMENT LIST
    ============================================================ */
 
 #sessionsContainer {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1;
+  min-height: 620px;
 }
 
-.schedule-section-title {
-  font-size: 1.05rem;
-  font-weight: 750;
-  margin: 22px 0 2px;
-  color: inherit;
-}
-
-.schedule-history-title {
-  margin-top: 34px;
-}
-
-.schedule-section-message {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  margin: 0;
-}
+/* ============================================================
+   APPOINTMENT CARDS
+   ============================================================ */
 
 .session-card {
   display: flex;
   align-items: center;
   gap: 20px;
   width: 100%;
+  min-height: 112px;
   padding: 20px;
   border: 1px solid var(--border-color, rgba(128, 128, 128, 0.2));
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--card-bg, var(--surface-card, transparent));
   color: inherit;
   transition: border-color 0.2s ease, transform 0.2s ease;
@@ -57,7 +94,7 @@
   width: 66px;
   min-width: 66px;
   height: 70px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--accent-soft, rgba(100, 116, 139, 0.12));
   color: inherit;
 }
@@ -118,7 +155,7 @@
   align-items: center;
   justify-content: center;
   padding: 6px 11px;
-  border-radius: 20px;
+  border-radius: 8px;
   font-size: 0.72rem;
   font-weight: 750;
   background: rgba(128, 128, 128, 0.12);
@@ -145,7 +182,7 @@
 .btn-cancel-session {
   padding: 9px 13px;
   border: 1px solid rgba(220, 68, 68, 0.35);
-  border-radius: 9px;
+  border-radius: 7px;
   background: transparent;
   color: #dc4545;
   font-size: 0.78rem;
@@ -164,12 +201,18 @@
   cursor: not-allowed;
 }
 
+/* ============================================================
+   EMPTY / LOADING / ERROR STATES
+   ============================================================ */
+
 .schedule-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 620px;
   padding: 24px;
-  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.2));
-  border-radius: 14px;
   color: var(--text-muted);
-  background: var(--card-bg, var(--surface-card, transparent));
   text-align: center;
   font-size: 0.9rem;
 }
@@ -178,7 +221,47 @@
   color: #dc4545;
 }
 
-/* Responsive layout */
+/* ============================================================
+   PAGINATION
+   ============================================================ */
+
+.schedule-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  margin-top: 18px;
+}
+
+.schedule-page-button {
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  border-radius: 7px;
+}
+
+.schedule-page-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.schedule-page-label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   PRIVACY NOTE SPACING
+   ============================================================ */
+
+.portal-main > .privacy-note {
+  margin-top: 28px;
+}
+
+/* ============================================================
+   RESPONSIVE LAYOUT
+   ============================================================ */
 
 @media (max-width: 900px) {
   .session-card {
@@ -200,6 +283,20 @@
 }
 
 @media (max-width: 560px) {
+  .schedule-panel {
+    padding: 14px;
+    min-height: 760px;
+  }
+
+  .schedule-tabs {
+    margin-bottom: 14px;
+  }
+
+  .schedule-tab {
+    flex: 1;
+    padding: 11px 14px;
+  }
+
   .session-card {
     gap: 14px;
     padding: 15px;
@@ -219,5 +316,13 @@
 
   .session-actions {
     justify-content: space-between;
+  }
+
+  .schedule-pagination {
+    gap: 8px;
+  }
+
+  .portal-main > .privacy-note {
+    margin-top: 24px;
   }
 }

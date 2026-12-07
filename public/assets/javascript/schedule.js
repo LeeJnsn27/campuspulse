@@ -12,13 +12,28 @@
     csrf: "../../../php/api/auth/csrf.php"
   };
 
+  const PAGE_SIZE = 5;
+
   const sessionsContainer = document.getElementById("sessionsContainer");
+  const schedulePagination = document.getElementById("schedulePagination");
   const btnBookNewSession = document.getElementById("btnBookNewSession");
 
-  if (!sessionsContainer) return;
+  const tabCurrent = document.getElementById("tabCurrent");
+  const tabHistory = document.getElementById("tabHistory");
+
+  if (!sessionsContainer || !schedulePagination || !tabCurrent || !tabHistory) {
+    return;
+  }
 
   let csrfToken = null;
   let isLoading = false;
+
+  let currentAppointments = [];
+  let historyAppointments = [];
+
+  let activeTab = "current";
+  let currentPage = 1;
+  let historyPage = 1;
 
   // ============================================================
   // API HELPERS
@@ -102,13 +117,15 @@
   // ============================================================
 
   function showMessage(message, className = "") {
-    sessionsContainer.innerHTML = "";
+    sessionsContainer.replaceChildren();
 
     const messageElement = document.createElement("div");
     messageElement.className = `schedule-message ${className}`;
     messageElement.textContent = message;
 
     sessionsContainer.appendChild(messageElement);
+
+    renderPagination([], 1);
   }
 
   function createInfo(label, value) {
@@ -154,7 +171,10 @@
     const details = document.createElement("div");
     details.className = "session-details";
 
-    const dateInfo = createInfo("DATE", formatDate(appointment.starts_at));
+    const dateInfo = createInfo(
+      "DATE",
+      formatDate(appointment.starts_at)
+    );
 
     const timeInfo = createInfo(
       "TIME",
@@ -183,6 +203,7 @@
       cancelButton.type = "button";
       cancelButton.className = "btn btn-cancel-session";
       cancelButton.textContent = "Cancel session";
+
       cancelButton.addEventListener("click", () => {
         cancelAppointment(appointment.id, cancelButton);
       });
@@ -196,58 +217,161 @@
   }
 
   // ============================================================
+  // TAB SWITCHING
+  // ============================================================
+
+  function switchTab(tab) {
+    activeTab = tab;
+
+    tabCurrent.classList.toggle("active", tab === "current");
+    tabHistory.classList.toggle("active", tab === "history");
+
+    tabCurrent.setAttribute("aria-selected", String(tab === "current"));
+    tabHistory.setAttribute("aria-selected", String(tab === "history"));
+
+    sessionsContainer.setAttribute(
+      "aria-labelledby",
+      tab === "current" ? "tabCurrent" : "tabHistory"
+    );
+
+    renderAppointments();
+  }
+
+  // ============================================================
+  // PAGINATION
+  // ============================================================
+
+  function renderPagination(appointments, page) {
+    schedulePagination.replaceChildren();
+
+    const totalPages = Math.max(
+      1,
+      Math.ceil(appointments.length / PAGE_SIZE)
+    );
+
+    const previousButton = document.createElement("button");
+    previousButton.type = "button";
+    previousButton.className = "btn schedule-page-button";
+    previousButton.textContent = "Previous";
+    previousButton.disabled = page <= 1;
+
+    previousButton.addEventListener("click", function () {
+      if (activeTab === "current" && currentPage > 1) {
+        currentPage--;
+      } else if (activeTab === "history" && historyPage > 1) {
+        historyPage--;
+      }
+
+      renderAppointments();
+    });
+
+    const pageLabel = document.createElement("span");
+    pageLabel.className = "schedule-page-label";
+    pageLabel.textContent = `Page ${page} of ${totalPages}`;
+
+    const nextButton = document.createElement("button");
+    nextButton.type = "button";
+    nextButton.className = "btn schedule-page-button";
+    nextButton.textContent = "Next";
+    nextButton.disabled = page >= totalPages;
+
+    nextButton.addEventListener("click", function () {
+      if (activeTab === "current" && currentPage < totalPages) {
+        currentPage++;
+      } else if (activeTab === "history" && historyPage < totalPages) {
+        historyPage++;
+      }
+
+      renderAppointments();
+    });
+
+    schedulePagination.append(
+      previousButton,
+      pageLabel,
+      nextButton
+    );
+  }
+
+  // ============================================================
   // RENDER APPOINTMENTS
   // ============================================================
 
-  function renderAppointments(appointments) {
-    sessionsContainer.innerHTML = "";
+  function renderAppointments() {
+    const appointments =
+      activeTab === "current"
+        ? currentAppointments
+        : historyAppointments;
 
-    const upcoming = appointments
+    let page =
+      activeTab === "current"
+        ? currentPage
+        : historyPage;
+
+    const totalPages = Math.max(
+      1,
+      Math.ceil(appointments.length / PAGE_SIZE)
+    );
+
+    // Keep the page valid if appointments were removed.
+    page = Math.min(Math.max(page, 1), totalPages);
+
+    if (activeTab === "current") {
+      currentPage = page;
+    } else {
+      historyPage = page;
+    }
+
+    sessionsContainer.replaceChildren();
+
+    if (!appointments.length) {
+      const message =
+        activeTab === "current"
+          ? "You have no upcoming sessions."
+          : "You don't have any appointment history yet.";
+
+      const emptyMessage = document.createElement("div");
+      emptyMessage.className = "schedule-message";
+      emptyMessage.textContent = message;
+
+      sessionsContainer.appendChild(emptyMessage);
+
+      renderPagination([], 1);
+      return;
+    }
+
+    const startIndex = (page - 1) * PAGE_SIZE;
+
+    const visibleAppointments = appointments.slice(
+      startIndex,
+      startIndex + PAGE_SIZE
+    );
+
+    visibleAppointments.forEach(function (appointment) {
+      sessionsContainer.appendChild(
+        createAppointmentCard(appointment)
+      );
+    });
+
+    renderPagination(appointments, page);
+  }
+
+  function categorizeAppointments(appointments) {
+    currentAppointments = appointments
       .filter(isUpcoming)
       .sort((a, b) => {
         return new Date(a.starts_at) - new Date(b.starts_at);
       });
 
-    const otherAppointments = appointments
+    historyAppointments = appointments
       .filter((appointment) => !isUpcoming(appointment))
       .sort((a, b) => {
         return new Date(b.starts_at) - new Date(a.starts_at);
       });
 
-    if (!appointments.length) {
-      showMessage("You don't have any appointments yet.");
-      return;
-    }
+    currentPage = 1;
+    historyPage = 1;
 
-    if (upcoming.length) {
-      const heading = document.createElement("h2");
-      heading.className = "schedule-section-title";
-      heading.textContent = "Upcoming sessions";
-
-      sessionsContainer.appendChild(heading);
-
-      upcoming.forEach((appointment) => {
-        sessionsContainer.appendChild(createAppointmentCard(appointment));
-      });
-    } else {
-      const message = document.createElement("p");
-      message.className = "schedule-section-message";
-      message.textContent = "You have no upcoming sessions.";
-
-      sessionsContainer.appendChild(message);
-    }
-
-    if (otherAppointments.length) {
-      const heading = document.createElement("h2");
-      heading.className = "schedule-section-title schedule-history-title";
-      heading.textContent = "Previous and processed sessions";
-
-      sessionsContainer.appendChild(heading);
-
-      otherAppointments.forEach((appointment) => {
-        sessionsContainer.appendChild(createAppointmentCard(appointment));
-      });
-    }
+    renderAppointments();
   }
 
   // ============================================================
@@ -262,7 +386,10 @@
 
     try {
       const result = await apiRequest(API.appointments);
-      renderAppointments(result.data.appointments || []);
+
+      categorizeAppointments(
+        result.data.appointments || []
+      );
 
     } catch (error) {
       console.error("Schedule loading error:", error);
@@ -320,6 +447,14 @@
       window.location.href = "book-counselor.php";
     });
   }
+
+  tabCurrent.addEventListener("click", function () {
+    switchTab("current");
+  });
+
+  tabHistory.addEventListener("click", function () {
+    switchTab("history");
+  });
 
   // ============================================================
   // INITIALIZATION

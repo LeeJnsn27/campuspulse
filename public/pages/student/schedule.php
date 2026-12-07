@@ -1,3 +1,4 @@
+
 <?php
 require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
 ?>
@@ -22,16 +23,63 @@ require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
     <main class="portal-main">
       <div class="page-topbar">
         <div>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Counseling / My schedule</div>
-          <h1>Your upcoming counselor sessions</h1>
-          <p style="color: var(--text-muted); font-size: 0.9rem;">Review your appointments and make room for support.</p>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">
+            Counseling / My schedule
+          </div>
+          <h1>Your counselor sessions</h1>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">
+            Review your appointments and make room for support.
+          </p>
         </div>
-        <button id="btnBookNewSession" type="button" class="btn btn-microsoft">Book a session</button>
+
+        <button id="btnBookNewSession" type="button" class="btn btn-microsoft">
+          Book a session
+        </button>
       </div>
 
-      <div id="sessionsContainer" class="session-list"></div>
+      <section class="schedule-panel">
 
-      <div class="privacy-note">
+        <div class="schedule-tabs" role="tablist" aria-label="Appointment categories">
+          <button
+            id="tabCurrent"
+            type="button"
+            class="schedule-tab active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="sessionsContainer"
+          >
+            Current
+          </button>
+
+          <button
+            id="tabHistory"
+            type="button"
+            class="schedule-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="sessionsContainer"
+          >
+            History
+          </button>
+        </div>
+
+        <div
+          id="sessionsContainer"
+          class="session-list"
+          role="tabpanel"
+          aria-live="polite"
+          aria-labelledby="tabCurrent"
+        ></div>
+
+        <div
+          id="schedulePagination"
+          class="schedule-pagination"
+          aria-label="Appointment pagination"
+        ></div>
+
+      </section>
+
+      <div class="privacy-note mt-20">
         Your appointments are associated with your CampusPulse account and handled according to the app's privacy practices.
       </div>
     </main>
