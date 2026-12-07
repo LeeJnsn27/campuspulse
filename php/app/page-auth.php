@@ -1,13 +1,16 @@
-
 <?php
+
+if (ob_get_level() === 0) {
+    ob_start();
+}
 
 require_once dirname(__DIR__, 2) . '/config/app.php';
 
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 
-$isSecure = isset($_SERVER['HTTPS'])
-    && $_SERVER['HTTPS'] !== 'off';
+$isSecure = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
 session_set_cookie_params([
     'lifetime' => 0,

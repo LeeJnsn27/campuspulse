@@ -1,16 +1,35 @@
 <?php
 
-$env = parse_ini_file(__DIR__ . '/../.env');
+$envPath = dirname(__DIR__) . '/.env';
+$env = [];
 
-if ($env === false) {
-    throw new RuntimeException('Unable to load the .env file.');
+if (file_exists($envPath)) {
+    $parsed = parse_ini_file($envPath);
+    if ($parsed === false) {
+        throw new RuntimeException('Unable to load the .env file.');
+    }
+    $env = $parsed;
 }
 
-$host = $env['DB_HOST'] ?? '127.0.0.1';
-$port = $env['DB_PORT'] ?? '5432';
-$dbname = $env['DB_NAME'] ?? 'campuspulse';
-$username = $env['DB_USER'] ?? '';
-$password = $env['DB_PASSWORD'] ?? '';
+$getDbConfig = static function (string $key, $default = null) use ($env) {
+    if (array_key_exists($key, $env) && $env[$key] !== '') {
+        return $env[$key];
+    }
+    if (array_key_exists($key, $_ENV) && $_ENV[$key] !== '') {
+        return $_ENV[$key];
+    }
+    $serverVal = getenv($key);
+    if ($serverVal !== false && $serverVal !== '') {
+        return $serverVal;
+    }
+    return $default;
+};
+
+$host = $getDbConfig('DB_HOST', '127.0.0.1');
+$port = $getDbConfig('DB_PORT', '5432');
+$dbname = $getDbConfig('DB_NAME', 'campuspulse');
+$username = $getDbConfig('DB_USER', '');
+$password = $getDbConfig('DB_PASSWORD', '');
 
 $dsn = "pgsql:host={$host};port={$port};dbname={$dbname}";
 
@@ -30,7 +49,6 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false
         ]
     );
-
 } catch (PDOException $e) {
     throw new RuntimeException(
         'CampusPulse database connection failed.',
