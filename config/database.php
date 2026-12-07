@@ -1,4 +1,3 @@
-
 <?php
 
 $env = parse_ini_file(__DIR__ . '/../.env');
@@ -13,9 +12,16 @@ $dbname = $env['DB_NAME'] ?? 'campuspulse';
 $username = $env['DB_USER'] ?? '';
 $password = $env['DB_PASSWORD'] ?? '';
 
+$dsn = "pgsql:host={$host};port={$port};dbname={$dbname}";
+
+if (str_contains($host, 'neon.tech')) {
+    $endpointId = preg_replace('/-pooler$/', '', explode('.', $host)[0]);
+    $dsn .= ";sslmode=require;options=endpoint={$endpointId}";
+}
+
 try {
     $pdo = new PDO(
-        "pgsql:host={$host};port={$port};dbname={$dbname}",
+        $dsn,
         $username,
         $password,
         [
@@ -32,4 +38,3 @@ try {
         $e
     );
 }
-
