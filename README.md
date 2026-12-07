@@ -191,13 +191,14 @@ if ($LASTEXITCODE -ne 0) {
     throw "Google Calendar cleanup failed. Database reset was cancelled."
 }
 
-# Generate password hash using PHP
-Write-Host "`n[2/4] Generating password hash..." -ForegroundColor Cyan
+# Generate password hashes using PHP
+Write-Host "`n[2/4] Generating password hashes..." -ForegroundColor Cyan
 
 $passwordHash = php -r "echo password_hash('password123', PASSWORD_DEFAULT);"
+$adminPasswordHash = php -r "echo password_hash('admin@password123', PASSWORD_DEFAULT);"
 
-if ($LASTEXITCODE -ne 0 -or !$passwordHash) {
-    throw "Failed to generate password hash."
+if ($LASTEXITCODE -ne 0 -or !$passwordHash -or !$adminPasswordHash) {
+    throw "Failed to generate password hashes."
 }
 
 # Reset CampusPulse database
@@ -212,7 +213,11 @@ if ($LASTEXITCODE -ne 0) {
 # Seed test accounts and sample data
 Write-Host "`n[4/4] Seeding CampusPulse database..." -ForegroundColor Cyan
 
-psql -U postgres -d campuspulse -v ON_ERROR_STOP=1 -v password_hash="$passwordHash" -f db/seed.sql
+psql -U postgres -d campuspulse `
+    -v ON_ERROR_STOP=1 `
+    -v password_hash="$passwordHash" `
+    -v admin_password_hash="$adminPasswordHash" `
+    -f db/seed.sql
 
 if ($LASTEXITCODE -ne 0) {
     throw "Database seeding failed."

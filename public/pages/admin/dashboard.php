@@ -1,7 +1,6 @@
 
 <?php
-// Admin Dashboard
-// Frontend scaffold — backend integration will follow.
+    require_once dirname(__DIR__, 3) . '/php/app/page-auth.php';
 ?>
 
 <!DOCTYPE html>
@@ -52,29 +51,43 @@
     <section class="admin-tab-panel active" id="studentsPanel">
 
       <div class="panel-card">
-        
+
         <div class="section-heading">
-        <div>
+          <div>
             <h2>Student Accounts</h2>
             <p>View and manage registered student accounts.</p>
+          </div>
         </div>
 
-        <input
-            type="search"
-            id="studentSearch"
-            placeholder="Search students..."
-            aria-label="Search students"
-        >
-        </div>
+        <div class="account-toolbar">
 
-
-        <div class="management-toolbar">
           <input
             type="search"
             id="studentSearch"
             placeholder="Search students..."
             aria-label="Search students"
           >
+
+          <div class="account-sort-group">
+
+            <select id="studentSortDate" aria-label="Sort students by date">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+            </select>
+
+            <select id="studentSortName" aria-label="Sort students by name">
+              <option value="name_asc">Name A–Z</option>
+              <option value="name_desc">Name Z–A</option>
+            </select>
+
+            <select id="studentSortStatus" aria-label="Filter students by status">
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="suspended">Suspended</option>
+            </select>
+
+          </div>
         </div>
 
         <div class="table-wrapper">
@@ -111,49 +124,59 @@
             </button>
           </div>
         </div>
-      </div>
 
+      </div>
     </section>
 
     <!-- COUNSELORS TAB -->
     <section class="admin-tab-panel" id="counselorsPanel" hidden>
 
-      <!-- COUNSELOR TOOLBAR -->
-    <div class="counselor-toolbar">
-    <div>
-        <h2>Counselor Accounts</h2>
-        <p>View and manage registered counselor accounts.</p>
-    </div>
-
-    <div class="counselor-toolbar-actions">
-        <input
-        type="search"
-        id="teacherSearch"
-        placeholder="Search counselors..."
-        aria-label="Search counselors"
-        >
-
-        <button
-        type="button"
-        class="btn btn-primary"
-        id="openInviteModal"
-        >
-        + Invite
-        </button>
-    </div>
-    </div>
-
-
-      <!-- COUNSELOR TABLE -->
       <div class="panel-card">
 
-        <div class="management-toolbar">
+        <div class="section-heading">
+          <div>
+            <h2>Counselor Accounts</h2>
+            <p>View and manage registered counselor accounts.</p>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="openInviteModal"
+          >
+            + Invite
+          </button>
+        </div>
+
+        <div class="account-toolbar">
+
           <input
             type="search"
             id="teacherSearch"
             placeholder="Search counselors..."
             aria-label="Search counselors"
           >
+
+          <div class="account-sort-group">
+
+            <select id="teacherSortDate" aria-label="Sort counselors by date">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+            </select>
+
+            <select id="teacherSortName" aria-label="Sort counselors by name">
+              <option value="name_asc">Name A–Z</option>
+              <option value="name_desc">Name Z–A</option>
+            </select>
+
+            <select id="teacherSortStatus" aria-label="Filter counselors by status">
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="suspended">Suspended</option>
+            </select>
+
+          </div>
         </div>
 
         <div class="table-wrapper">
@@ -192,24 +215,133 @@
         </div>
 
       </div>
-
     </section>
 
     <!-- SETTINGS TAB -->
     <section class="admin-tab-panel" id="settingsPanel" hidden>
 
       <div class="panel-card">
+
         <div class="section-heading">
           <div>
-            <h2>Admin Settings</h2>
-            <p>Manage administrative preferences and system configuration.</p>
+            <h2>Admin Account Settings</h2>
+            <p>Manage your administrator email address and password.</p>
           </div>
         </div>
 
-        <div class="settings-placeholder">
-          <span class="settings-icon">⚙</span>
-          <h3>Settings</h3>
-          <p>Administrative settings will be added here.</p>
+        <div class="admin-settings-content">
+
+          <!-- ACCOUNT INFORMATION -->
+          <section class="admin-settings-section">
+
+            <form id="adminSettingsForm">
+
+              <div class="admin-form-field">
+                <label for="adminEmailUsername">
+                  Email Address
+                </label>
+
+                <div class="admin-email-input">
+                  <input
+                    type="text"
+                    id="adminEmailUsername"
+                    name="email_username"
+                    value="admin"
+                    placeholder="Email username"
+                    autocomplete="username"
+                    oninput="this.value = this.value.replace(/@/g, '')"
+                    required
+                  >
+
+                  <span>@campuspulse.test</span>
+                </div>
+
+                <small>
+                  Only the username portion can be changed.
+                </small>
+              </div>
+
+              <div class="admin-settings-divider"></div>
+
+              <!-- PASSWORD -->
+              <div class="admin-settings-heading">
+                <h3>Change Password</h3>
+                <p>Set a new password for your administrator account.</p>
+              </div>
+
+              <div class="admin-form-field">
+                <label for="adminNewPassword">
+                  New Password
+                </label>
+
+                <input
+                  type="password"
+                  id="adminNewPassword"
+                  name="new_password"
+                  placeholder="Enter your new password"
+                  autocomplete="new-password"
+                >
+              </div>
+
+              <div class="admin-form-field">
+                <label for="adminConfirmPassword">
+                  Confirm New Password
+                </label>
+
+                <input
+                  type="password"
+                  id="adminConfirmPassword"
+                  name="confirm_password"
+                  placeholder="Confirm your new password"
+                  autocomplete="new-password"
+                >
+              </div>
+
+              <small class="admin-settings-hint">
+                Leave both new password fields empty if you only want to change your email address.
+              </small>
+
+              <p
+                id="adminSettingsMessage"
+                class="form-message"
+                role="status"
+                aria-live="polite"
+              ></p>
+
+              <div class="admin-settings-actions">
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  id="saveAdminSettings"
+                >
+                  Save Changes
+                </button>
+              </div>
+
+            </form>
+
+          </section>
+
+          <div class="admin-settings-divider"></div>
+
+          <!-- SESSION -->
+          <section class="admin-settings-section">
+
+            <div class="admin-settings-heading">
+              <h3>Session</h3>
+              <p>Sign out of your administrator account on this device.</p>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-danger"
+              id="adminLogoutButton"
+            >
+              Log Out
+            </button>
+
+          </section>
+
         </div>
       </div>
 
@@ -217,23 +349,102 @@
 
   </main>
 
-  <!-- =====================================
-       INVITE COUNSELOR MODAL
-  ====================================== -->
+  <!-- PASSWORD CONFIRMATION MODAL -->
+  <div
+    class="admin-modal"
+    id="passwordConfirmModal"
+    aria-hidden="true"
+  >
 
+    <div
+      class="admin-modal-backdrop"
+      data-close-password-modal
+    ></div>
+
+    <section
+      class="admin-modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="passwordConfirmTitle"
+    >
+
+      <div class="admin-modal-header">
+        <div>
+          <span class="admin-eyebrow">ACCOUNT SECURITY</span>
+          <h2 id="passwordConfirmTitle">Confirm Your Password</h2>
+          <p>Verify your identity before saving account changes.</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          id="closePasswordConfirm"
+          aria-label="Close password confirmation"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="admin-modal-body">
+
+        <div class="admin-form-field">
+          <label for="adminCurrentPassword">
+            Current Password
+          </label>
+
+          <input
+            type="password"
+            id="adminCurrentPassword"
+            autocomplete="current-password"
+            placeholder="Enter your current password"
+            required
+          >
+        </div>
+
+        <p
+          id="passwordConfirmMessage"
+          class="form-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="modal-secondary-btn"
+            id="cancelPasswordConfirm"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="continuePasswordConfirm"
+          >
+            Continue
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+  </div>
+
+  <!-- INVITE COUNSELOR MODAL -->
   <div
     class="admin-modal"
     id="inviteModal"
     aria-hidden="true"
   >
 
-    <!-- BACKDROP -->
     <div
       class="admin-modal-backdrop"
       data-close-modal
     ></div>
 
-    <!-- MODAL WINDOW -->
     <section
       class="admin-modal-dialog"
       role="dialog"
@@ -241,9 +452,7 @@
       aria-labelledby="inviteModalTitle"
     >
 
-      <!-- MODAL HEADER -->
       <div class="admin-modal-header">
-
         <div>
           <span class="admin-eyebrow">COUNSELOR MANAGEMENT</span>
           <h2 id="inviteModalTitle">Invite Counselor</h2>
@@ -258,14 +467,9 @@
         >
           &times;
         </button>
-
       </div>
 
-      <!-- INVITATION FORM -->
-      <div
-        class="admin-modal-body"
-        id="inviteFormView"
-      >
+      <div class="admin-modal-body" id="inviteFormView">
 
         <form id="inviteTeacherForm">
 
@@ -313,29 +517,27 @@
           <div class="modal-actions">
 
             <button
-            type="button"
-            class="modal-secondary-btn"
-            data-close-modal
+              type="button"
+              class="modal-secondary-btn"
+              data-close-modal
             >
-            Cancel
+              Cancel
             </button>
 
             <button
-            type="submit"
-            class="btn btn-primary"
-            id="sendInviteButton"
-            disabled
+              type="submit"
+              class="btn btn-primary"
+              id="sendInviteButton"
+              disabled
             >
-            Send Invitation
+              Send Invitation
             </button>
 
           </div>
 
         </form>
-
       </div>
 
-      <!-- EMAIL SUCCESS SCREEN -->
       <div
         class="invite-success"
         id="inviteSuccess"
@@ -365,156 +567,9 @@
       </div>
 
     </section>
-
   </div>
 
-  <!-- =====================================
-       JAVASCRIPT
-  ====================================== -->
-
-  <script>
-    // -------------------------------------
-    // TAB SWITCHING
-    // -------------------------------------
-
-    document.querySelectorAll(".admin-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const selectedTab = tab.dataset.tab;
-
-        document.querySelectorAll(".admin-tab").forEach((item) => {
-          item.classList.toggle("active", item === tab);
-        });
-
-        document.querySelectorAll(".admin-tab-panel").forEach((panel) => {
-          const isSelected = panel.id === selectedTab + "Panel";
-
-          panel.hidden = !isSelected;
-          panel.classList.toggle("active", isSelected);
-        });
-      });
-    });
-
-
-    // -------------------------------------
-    // INVITATION MODAL
-    // -------------------------------------
-
-    const inviteModal = document.getElementById("inviteModal");
-    const inviteForm = document.getElementById("inviteTeacherForm");
-    const inviteFormView = document.getElementById("inviteFormView");
-    const inviteSuccess = document.getElementById("inviteSuccess");
-
-    const inviteMessage = document.getElementById("inviteMessage");
-    const sendInviteButton = document.getElementById("sendInviteButton");
-
-
-    function openInviteModal() {
-      if (inviteModal.classList.contains("open")) return;
-
-      inviteModal.classList.add("open");
-      inviteModal.setAttribute("aria-hidden", "false");
-
-      document.body.classList.add("modal-open");
-
-      document.getElementById("teacherEmail").focus();
-    }
-
-
-    function closeInviteModal() {
-      if (inviteModal.dataset.processing === "true") return;
-
-      inviteModal.classList.remove("open");
-      inviteModal.setAttribute("aria-hidden", "true");
-
-      document.body.classList.remove("modal-open");
-    }
-
-
-    function resetInviteModal() {
-      inviteForm.reset();
-
-      inviteFormView.hidden = false;
-      inviteSuccess.hidden = true;
-
-      inviteModal.dataset.processing = "false";
-
-      inviteMessage.textContent = "";
-      inviteMessage.className = "form-message";
-
-      sendInviteButton.disabled = false;
-      sendInviteButton.textContent = "Send Invitation";
-    }
-
-
-    // Open modal
-    document
-      .getElementById("openInviteModal")
-      .addEventListener("click", openInviteModal);
-
-
-    // Close modal button
-    document
-      .getElementById("closeInviteModal")
-      .addEventListener("click", closeInviteModal);
-
-
-    // Close by clicking outside
-    document.querySelectorAll("[data-close-modal]").forEach((element) => {
-      element.addEventListener("click", closeInviteModal);
-    });
-
-
-    // Close with Escape
-    document.addEventListener("keydown", (event) => {
-      if (
-        event.key === "Escape" &&
-        inviteModal.classList.contains("open")
-      ) {
-        closeInviteModal();
-      }
-    });
-
-
-    // Finish success screen
-    document
-      .getElementById("finishInvite")
-      .addEventListener("click", () => {
-        closeInviteModal();
-        resetInviteModal();
-      });
-
-
-    // -------------------------------------
-    // INVITATION PROCESSING HELPERS
-    // Used by admin.js
-    // -------------------------------------
-
-    window.setInviteProcessing = function (processing) {
-      inviteModal.dataset.processing = processing ? "true" : "false";
-
-      sendInviteButton.disabled = processing;
-
-      sendInviteButton.textContent = processing
-        ? "Sending..."
-        : "Send Invitation";
-    };
-
-
-    window.showInviteSuccess = function () {
-      inviteFormView.hidden = true;
-      inviteSuccess.hidden = false;
-
-      inviteModal.dataset.processing = "false";
-    };
-
-
-    window.showInviteError = function (message) {
-      inviteMessage.textContent = message;
-      inviteMessage.className = "form-message error";
-    };
-
-  </script>
-
+  <!-- JAVASCRIPT -->
   <script src="../../assets/javascript/jquery.js"></script>
   <script src="../../assets/javascript/admin.js"></script>
 

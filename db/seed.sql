@@ -119,7 +119,13 @@ INSERT INTO users (
     role,
     status
 )
-VALUES
+VALUES(
+    'CampusPulse Admin',
+    'admin@campuspulse.test',
+    :'admin_password_hash',
+    'admin',
+    'active'
+),
 (
     'Demo Email Counselor',
     'jrcofreros22@gmail.com',

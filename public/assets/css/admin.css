@@ -1006,3 +1006,395 @@ body.modal-open {
     max-width: none;
   }
 }
+
+
+/* =====================================================
+   ACCOUNT SEARCH AND SORT TOOLBAR
+===================================================== */
+
+.account-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+
+  width: 100%;
+  box-sizing: border-box;
+
+  margin-bottom: 18px;
+  padding: 14px;
+
+  background: var(--admin-surface-inset);
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+}
+
+.account-toolbar input[type="search"] {
+  flex: 1 1 220px;
+  width: auto;
+  max-width: 300px;
+  min-width: 160px;
+}
+
+.account-sort-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+/* =====================================================
+   CUSTOM SORT DROPDOWNS
+===================================================== */
+
+.account-sort-group select {
+  display: block;
+
+  width: auto;
+  min-width: 135px;
+  height: 42px;
+  box-sizing: border-box;
+
+  padding: 0 34px 0 12px;
+
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  outline: none;
+  cursor: pointer;
+
+  appearance: none;
+  -webkit-appearance: none;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239ba3b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 14px;
+
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.account-sort-group select:hover {
+  border-color: var(--admin-border-hover);
+  background-color: var(--admin-surface-raised);
+}
+
+.account-sort-group select:focus {
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.12);
+}
+
+.account-sort-group select option {
+  background: var(--admin-surface);
+  color: var(--admin-text);
+}
+
+/* =====================================================
+   RESPONSIVE TOOLBAR
+===================================================== */
+
+@media (max-width: 900px) {
+  .account-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .account-toolbar input[type="search"] {
+    width: 100%;
+    max-width: none;
+  }
+
+  .account-sort-group {
+    justify-content: flex-start;
+  }
+
+  .account-sort-group select {
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 500px) {
+  .account-sort-group {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .account-sort-group select {
+    width: 100%;
+  }
+}
+
+/* ACCOUNT STATUS DROPDOWN */
+.account-status-select {
+  display: block;
+  width: 140px;
+  min-width: 140px;
+  max-width: 140px;
+  height: 38px;
+  box-sizing: border-box;
+  margin-left: auto;
+  padding: 0 30px 0 10px;
+
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.account-status-select:focus {
+  outline: none;
+  border-color: var(--admin-primary);
+}
+
+/* RIGHT-ALIGN ACTIONS COLUMN */
+.table-wrapper th:last-child,
+.table-wrapper td:last-child {
+  text-align: right;
+}
+
+
+/* =====================================================
+   ADMIN ACCOUNT SETTINGS
+===================================================== */
+
+.admin-settings-content {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.admin-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+}
+
+.admin-settings-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-settings-heading h3 {
+  margin: 0;
+  color: var(--admin-text);
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+
+.admin-settings-heading p {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.admin-settings-section form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  width: 100%;
+}
+
+.admin-settings-section .admin-form-field {
+  gap: 8px;
+}
+
+/* SETTINGS INPUTS */
+
+.admin-settings-section input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 13px;
+
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  outline: none;
+
+  background: var(--admin-surface-inset);
+  color: var(--admin-text);
+
+  font-family: inherit;
+  font-size: 0.84rem;
+
+  box-shadow: none;
+  transition: 0.2s ease;
+}
+
+.admin-settings-section input:hover {
+  border-color: var(--admin-border-hover);
+}
+
+.admin-settings-section input:focus {
+  border-color: var(--admin-accent);
+  background: #191d25;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.12);
+}
+
+.admin-settings-section input::placeholder {
+  color: var(--admin-placeholder);
+  opacity: 1;
+}
+
+.admin-settings-section .admin-form-field label {
+  color: var(--admin-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.admin-settings-section .admin-form-field small,
+.admin-settings-hint {
+  color: var(--admin-muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+/* EMAIL INPUT */
+
+.admin-email-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-email-input input {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-email-input span {
+  flex-shrink: 0;
+  color: var(--admin-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* SECTION DIVIDERS */
+
+.admin-settings-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--admin-border);
+}
+
+/* FORM ACTIONS */
+
+.admin-settings-actions {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  padding-top: 3px;
+}
+
+.admin-settings-actions .btn {
+  min-width: 125px;
+  min-height: 40px;
+}
+
+/* SETTINGS MESSAGE */
+
+#adminSettingsMessage {
+  margin: 0;
+}
+
+#adminSettingsMessage.success {
+  color: #83d5a5;
+}
+
+#adminSettingsMessage.error {
+  color: #f28b8b;
+}
+
+/* LOGOUT BUTTON */
+
+.admin-main .btn-danger {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+
+  width: fit-content;
+  min-width: 110px;
+  min-height: 38px;
+  padding: 0 15px;
+
+  border: 1px solid #75434a;
+  border-radius: 9px;
+  background: #382328;
+
+  color: #f0a0a5;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-main .btn-danger:hover {
+  border-color: #a45560;
+  background: #482a31;
+  color: #ffc0c4;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+  .admin-settings-content {
+    max-width: none;
+  }
+
+  .admin-email-input {
+    gap: 7px;
+  }
+
+  .admin-email-input span {
+    font-size: 0.76rem;
+  }
+
+  .admin-settings-actions {
+    width: 100%;
+  }
+
+  .admin-settings-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-email-input {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-email-input span {
+    padding-left: 2px;
+  }
+}

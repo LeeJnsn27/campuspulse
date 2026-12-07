@@ -106,7 +106,9 @@
 
         const user = result.data.user;
 
-        if (user.role === "counselor") {
+        if (user.role === "admin") {
+          window.location.href = "../admin/dashboard.php";
+        } else if (user.role === "counselor") {
           window.location.href = "../counselor/dashboard.php";
         } else {
           window.location.href = "../student/chat.php";
