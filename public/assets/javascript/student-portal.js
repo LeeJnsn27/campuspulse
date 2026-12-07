@@ -1,12 +1,6 @@
+
 (function () {
   "use strict";
-
-  document.body.classList.add("page-transition-in");
-
-  window.addEventListener("pageshow", function () {
-    document.body.classList.remove("page-transition-out");
-    document.body.classList.add("page-transition-in");
-  });
 
   // ==========================================
   // ACCESSIBILITY PREFERENCES
@@ -342,17 +336,7 @@
         return;
       }
 
-      const prefersReduced = document.documentElement.classList.contains("reduce-motion");
-      if (prefersReduced) {
-        window.location.href = destination;
-        return;
-      }
-
-      document.body.classList.remove("page-transition-in");
-      document.body.classList.add("page-transition-out");
-      setTimeout(function () {
-        window.location.href = destination;
-      }, 130);
+      window.location.href = destination;
     });
   });
 

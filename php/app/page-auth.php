@@ -4,6 +4,10 @@ if (ob_get_level() === 0) {
     ob_start();
 }
 
+if (ob_get_level() === 0) {
+    ob_start();
+}
+
 require_once dirname(__DIR__, 2) . '/config/app.php';
 
 ini_set('session.use_strict_mode', '1');
