@@ -361,6 +361,7 @@ select:focus-visible {
 
 .sidebar {
   width: 240px;
+  min-width: 240px;
   height: 100vh;
   flex-shrink: 0;
   position: sticky;
@@ -373,12 +374,15 @@ select:focus-visible {
   justify-content: space-between;
   padding: 20px 14px;
   overflow-y: auto;
-  transition: width 0.2s ease, background-color 0.2s ease;
+  transition: width 0.2s ease, min-width 0.2s ease, background-color 0.2s ease;
 }
 
 .sidebar.collapsed {
   width: 76px;
+  min-width: 76px;
 }
+
+
 
 .sidebar-top {
   display: flex;
@@ -467,9 +471,9 @@ select:focus-visible {
 
 .portal-main {
   flex: 1;
+  min-width: 0;
   padding: 28px 36px;
   max-width: 1120px;
-  min-width: 0;
 }
 
 .page-topbar {
