@@ -181,58 +181,142 @@
     }
   });
 
+  
   // ==========================================
   // MOOD HISTORY
   // ==========================================
+
+  const HISTORY_PAGE_SIZE = 5;
+  let moodHistoryEntries = [];
+  let currentHistoryPage = 1;
+
+  historyList.classList.add("mood-history-list");
+
+  const historyPagination = document.createElement("div");
+  historyPagination.className = "mood-history-pagination";
+  historyList.insertAdjacentElement("afterend", historyPagination);
+
+  function renderMoodHistory() {
+    historyList.replaceChildren();
+
+    const totalPages = Math.ceil(
+      moodHistoryEntries.length / HISTORY_PAGE_SIZE
+    );
+
+    const startIndex = (currentHistoryPage - 1) * HISTORY_PAGE_SIZE;
+
+    const visibleEntries = moodHistoryEntries.slice(
+      startIndex,
+      startIndex + HISTORY_PAGE_SIZE
+    );
+
+    historyEmpty.style.display =
+      moodHistoryEntries.length ? "none" : "block";
+
+    visibleEntries.forEach(function (entry) {
+      const item = document.createElement("li");
+      item.className = "mood-history-item";
+
+      const header = document.createElement("div");
+      header.className = "mood-history-header";
+
+      const mood = document.createElement("strong");
+      mood.className = "mood-history-level";
+      mood.textContent =
+        `${moodEmojis[entry.mood_score] || ""} ` +
+        `${moodLabels[entry.mood_score] || "Mood"}`;
+
+      const date = document.createElement("span");
+      date.className = "mood-history-date";
+
+      const recordedDate = new Date(entry.recorded_at);
+
+      date.textContent = isNaN(recordedDate.getTime())
+        ? entry.recorded_at
+        : recordedDate.toLocaleString();
+
+      header.append(mood, date);
+
+      const score = document.createElement("div");
+      score.className = "mood-history-score";
+
+      const emotion = String(entry.mood_category || "Unknown");
+      const formattedEmotion =
+        emotion.charAt(0).toUpperCase() + emotion.slice(1);
+
+      score.textContent = `${entry.mood_score}/5 (${formattedEmotion})`;
+
+      item.append(header, score);
+      historyList.appendChild(item);
+    });
+
+    historyPagination.replaceChildren();
+
+    if (totalPages <= 1) {
+      historyPagination.style.display = "none";
+      return;
+    }
+
+    historyPagination.style.display = "flex";
+
+    const previousButton = document.createElement("button");
+    previousButton.type = "button";
+    previousButton.className = "btn mood-history-page-button";
+    previousButton.textContent = "Previous";
+    previousButton.disabled = currentHistoryPage === 1;
+
+    previousButton.addEventListener("click", function () {
+      if (currentHistoryPage > 1) {
+        currentHistoryPage--;
+        renderMoodHistory();
+      }
+    });
+
+    const pageLabel = document.createElement("span");
+    pageLabel.className = "mood-history-page-label";
+    pageLabel.textContent =
+      `Page ${currentHistoryPage} of ${totalPages}`;
+
+    const nextButton = document.createElement("button");
+    nextButton.type = "button";
+    nextButton.className = "btn mood-history-page-button";
+    nextButton.textContent = "Next";
+    nextButton.disabled = currentHistoryPage === totalPages;
+
+    nextButton.addEventListener("click", function () {
+      if (currentHistoryPage < totalPages) {
+        currentHistoryPage++;
+        renderMoodHistory();
+      }
+    });
+
+    historyPagination.append(
+      previousButton,
+      pageLabel,
+      nextButton
+    );
+  }
 
   async function loadMoodHistory() {
     historyStatus.textContent = "Loading history...";
 
     try {
       const data = await apiRequest(HISTORY_API);
-      const entries = data.entries || [];
 
-      historyList.replaceChildren();
+      moodHistoryEntries = data.entries || [];
+      currentHistoryPage = 1;
 
-      historyEmpty.style.display = entries.length ? "none" : "block";
+      renderMoodHistory();
 
-      entries.forEach(function (entry) {
-        const item = document.createElement("li");
-        item.className = "session-item";
-
-        const details = document.createElement("div");
-        details.className = "session-main";
-
-        const title = document.createElement("strong");
-        title.textContent =
-          `${moodEmojis[entry.mood_score] || ""} ${entry.mood_category}`;
-
-        const date = document.createElement("div");
-        date.style.color = "var(--text-muted)";
-        date.style.fontSize = "0.8rem";
-
-        const recordedDate = new Date(entry.recorded_at);
-
-        date.textContent = isNaN(recordedDate.getTime())
-          ? entry.recorded_at
-          : recordedDate.toLocaleString();
-
-        const score = document.createElement("span");
-        score.textContent =
-          `${entry.mood_score}/5 (${moodLabels[entry.mood_score] || "Mood"})`;
-
-        details.append(title, date);
-        item.append(details, score);
-        historyList.appendChild(item);
-      });
-
-      historyStatus.textContent = `${entries.length} entries`;
+      historyStatus.textContent =
+        `${moodHistoryEntries.length} entries`;
 
     } catch (error) {
       console.error("Mood history loading failed:", error);
       historyStatus.textContent = "Unable to load mood history.";
     }
   }
+
 
   // ==========================================
   // MOOD SUMMARY

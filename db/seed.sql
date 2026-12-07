@@ -342,6 +342,7 @@ ON CONFLICT (
 ) DO NOTHING;
 
 
+
 -- ============================================================
 -- 5. MOOD TRACKING DATA
 --
@@ -350,18 +351,20 @@ ON CONFLICT (
 --
 -- 50 students x 7 days = 350 mood entries.
 --
--- Mood categories:
---   very_bad
---   stressed
+-- Mood levels (mood_score):
+--   1 = Very Bad
+--   2 = Bad
+--   3 = Neutral
+--   4 = Good
+--   5 = Great
+--
+-- Emotions (mood_category):
+--   happy
 --   sad
 --   anxious
---   neutral
---   okay
---   happy
---   very_good
+--   stressed
 --
--- Mood scores range from 1 (lowest) to 5 (highest).
--- The combination varies by student and date.
+-- Mood level and emotion are generated independently.
 -- ============================================================
 
 WITH students AS (
@@ -388,9 +391,13 @@ mood_data AS (
 
         (
             (students.student_number::INTEGER
-             + EXTRACT(DOY FROM days.mood_date)::INTEGER)
-            % 8
-        ) AS mood_variant
+             + EXTRACT(DOY FROM days.mood_date)::INTEGER) % 5
+        ) + 1 AS mood_score,
+
+        (
+            (students.student_number::INTEGER * 3
+             + EXTRACT(DOY FROM days.mood_date)::INTEGER) % 4
+        ) AS emotion_variant
 
     FROM students
     CROSS JOIN days
@@ -399,28 +406,14 @@ categorized_moods AS (
     SELECT
         user_id,
         mood_date,
+        mood_score,
 
-        CASE mood_variant
-            WHEN 0 THEN 'very_bad'
-            WHEN 1 THEN 'stressed'
-            WHEN 2 THEN 'sad'
-            WHEN 3 THEN 'anxious'
-            WHEN 4 THEN 'neutral'
-            WHEN 5 THEN 'okay'
-            WHEN 6 THEN 'happy'
-            WHEN 7 THEN 'very_good'
-        END AS mood_category,
-
-        CASE mood_variant
-            WHEN 0 THEN 1
-            WHEN 1 THEN 2
-            WHEN 2 THEN 2
-            WHEN 3 THEN 2
-            WHEN 4 THEN 3
-            WHEN 5 THEN 3
-            WHEN 6 THEN 4
-            WHEN 7 THEN 5
-        END::SMALLINT AS mood_score
+        CASE emotion_variant
+            WHEN 0 THEN 'happy'
+            WHEN 1 THEN 'sad'
+            WHEN 2 THEN 'anxious'
+            WHEN 3 THEN 'stressed'
+        END AS mood_category
 
     FROM mood_data
 )
@@ -454,6 +447,7 @@ WHERE NOT EXISTS (
           AT TIME ZONE 'Asia/Manila'
       )
 );
+
 
 
 -- ============================================================

@@ -1188,3 +1188,85 @@ body.page-transition-out {
 .counselor-tabs a:visited {
     text-decoration: none;
 }
+
+
+/* ==========================================================
+   MOOD HISTORY
+   ========================================================== */
+
+.mood-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.mood-history-item {
+  list-style: none;
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-page);
+}
+
+.mood-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.mood-history-level {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.mood-history-date {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.mood-history-score {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.mood-history-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.mood-history-page-button {
+  padding: 8px 14px;
+  font-size: 0.82rem;
+}
+
+.mood-history-page-label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.mood-history-page-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .mood-history-item {
+    padding: 14px;
+  }
+
+  .mood-history-header {
+    align-items: flex-start;
+  }
+
+  .mood-history-date {
+    max-width: 55%;
+  }
+}
