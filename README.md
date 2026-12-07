@@ -2,25 +2,51 @@
 
 ## About
 
-CampusPulse is a native PHP web application for campus engagement and student well-being. It provides students with AI-assisted conversations and mood tracking, while allowing counselors to manage student concerns, review consented crisis alerts, and schedule counseling appointments.
+CampusPulse is a native PHP web application for campus engagement and student well-being. It provides students with AI-assisted conversations and mood tracking, while allowing counselors to manage student concerns, review consented crisis alerts, and schedule counseling appointments. Administrators can manage student and counselor accounts, configure their account settings, and invite new counselors.
 
 The application uses PostgreSQL for persistent data storage and integrates with Google services for AI conversations, email delivery, and calendar management. It is developed with consideration for **RA 10173 (Data Privacy Act of 2012)** and the responsible handling of student information.
 
 ## Features
 
-- Student and counselor authentication
-- Role-based access to student and counselor portals
+### Authentication and Account Management
+- Student, counselor, and administrator authentication
+- Session-based authentication and CSRF protection
+- Role-based access to student, counselor, and admin portals
+- Administrator account management
+- Student and counselor account status management
+- Administrator email and password settings
+- Email-based counselor invitations
+- Token-based counselor registration
+- Invitation expiration and single-use invitation tokens
+
+### Student Features
 - AI-assisted conversations powered by Google Gemini
 - Persistent chat sessions and message history using PostgreSQL
 - Context retrieval using PostgreSQL Full-Text Search
 - Student mood tracking
 - Aggregated campus mood analytics
-- Counselor dashboard and crisis alert management
-- Crisis alert claiming and resolution
+- Consent-based crisis alert requests
 - Counseling appointment scheduling
-- Google Calendar event creation and schedule conflict checking
+
+### Counselor Features
+- Counselor dashboard
+- Crisis alert management
+- Crisis alert claiming and resolution
+- Email notifications for consented crisis alerts
+- Counseling appointment management
+- Google Calendar integration
+- Counselor working schedule management
+
+### Integrations
 - Gmail API integration for email delivery
-- PHP backend using PDO and PostgreSQL
+- Google Calendar event creation and schedule conflict checking
+- Google Gemini API integration for AI-assisted conversations
+
+### Backend
+- Native PHP backend using PDO
+- PostgreSQL database
+- REST-style API endpoints
+- Shared request validation and API response handling
 
 ## Tech Stack
 
@@ -87,13 +113,14 @@ Open `.env` and configure the values for your local environment.
 
 #### Environment Configuration
 
-The `.env.example` file contains the following template:
+The `.env.example` file should contain the following configuration template:
 
 ```env
 APP_NAME=CampusPulse
 APP_ENV=local
 APP_DEBUG=true
 APP_TIMEZONE=Asia/Manila
+APP_URL=http://localhost:8000
 
 DB_HOST=localhost
 DB_PORT=5432
@@ -103,7 +130,7 @@ DB_PASSWORD=YOUR_POSTGRES_PASSWORD_HERE
 
 # Google Gemini API
 GEMINI_API_KEY=your_actual_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 #### Configure PostgreSQL
@@ -117,6 +144,20 @@ Update the database credentials to match your local PostgreSQL installation.
 | `DB_NAME` | Database name. Keep this as `campuspulse`. |
 | `DB_USER` | Your PostgreSQL username |
 | `DB_PASSWORD` | Password for your PostgreSQL user |
+
+#### Configure Application URL
+
+`APP_URL` specifies the application's base URL.
+
+It is used when generating links in counselor invitation emails and counselor crisis alert notifications.
+
+For local development:
+
+```env
+APP_URL=http://localhost:8000
+```
+
+For deployment, replace this with the publicly accessible application URL.
 
 #### Configure Google Gemini API
 
@@ -142,7 +183,7 @@ CampusPulse integrates with Google services for email delivery and calendar mana
 
 | API | Purpose |
 |---|---|
-| Gmail API | Sends application emails and notifications |
+| Gmail API | Sends counselor invitations, crisis notifications, and application emails |
 | Google Calendar API | Creates and manages counseling appointment events and checks calendar conflicts |
 
 #### Google Cloud Configuration
@@ -229,7 +270,7 @@ Write-Host "`nCampusPulse database reset and seeding completed successfully." -F
 This procedure performs four operations:
 
 1. Deletes previously synchronized CampusPulse events from Google Calendar.
-2. Generates a password hash for all seeded accounts.
+2. Generates password hashes for the seeded student, counselor, and administrator accounts.
 3. Reinitializes the PostgreSQL database using `db/init.sql`.
 4. Inserts sample accounts and data using `db/seed.sql`.
 
@@ -239,6 +280,7 @@ This procedure performs four operations:
 - Only Google Calendar events recorded in `calendar_syncs` as successfully synchronized are targeted for cleanup.
 - Events that have already been deleted are treated as successfully cleared.
 - Make sure your Google Calendar OAuth credentials and token are configured before running the procedure.
+- The database reset does not preserve existing application records.
 
 ### 6. Run the Application
 
@@ -252,7 +294,7 @@ Open the application in your browser:
 
 [http://localhost:8000](http://localhost:8000)
 
-The student and counselor pages are located under:
+The student, counselor, administrator, and authentication pages are located under:
 
 ```text
 public/pages/
@@ -262,13 +304,21 @@ public/pages/
 
 The following accounts are created by `db/seed.sql`.
 
-**Password for every seeded account:**
+### Administrator Account
+
+| Role | Email | Password |
+|---|---|---|
+| Administrator | `admin@campuspulse.test` | `admin@password123` |
+
+The administrator account can access the admin dashboard to manage student and counselor accounts, update account settings, and send counselor invitations.
+
+### Counselor Accounts
+
+**Password for all seeded counselor accounts:**
 
 ```text
 password123
 ```
-
-### Counselor Accounts
 
 | Counselor | Email |
 |---|---|
@@ -278,7 +328,7 @@ password123
 | Ms. Sofia Navarro | `counselor.sofia@campuspulse.test` |
 | Mr. Daniel Cruz | `counselor.daniel@campuspulse.test` |
 
-The `jrcofreros22@gmail.com` account is retained for testing email functionality with the Gmail API. It uses the same seeded password as the other accounts.
+The `jrcofreros22@gmail.com` account is retained for testing email functionality with the Gmail API. It uses the same seeded password as the other counselor accounts.
 
 ### Student Accounts
 
@@ -337,9 +387,39 @@ student49@campuspulse.test
 student50@campuspulse.test
 ```
 
-All student accounts use `password123`.
+All student accounts use:
+
+```text
+password123
+```
 
 These are synthetic test accounts intended for local development and testing.
+
+## Counselor Invitations
+
+Administrators can invite new counselors through the admin dashboard.
+
+The invitation workflow is as follows:
+
+1. The administrator enters the intended counselor's email address.
+2. The application verifies the administrator's password before sending the invitation.
+3. CampusPulse generates a secure, random invitation token.
+4. The token is hashed and stored in `counselor_invitations`.
+5. An invitation email is sent through the Gmail API.
+6. The recipient opens the registration link and completes their counselor account details.
+7. The backend validates the invitation token and creates a counselor account.
+8. The invitation is marked as used so it cannot be reused.
+
+**Invitation details:**
+
+- Invitations expire after 24 hours.
+- Each invitation token can only be used once.
+- The invited email address is displayed as a read-only field during registration.
+- The counselor provides their full name and creates their password.
+- Invalid, expired, or previously used invitations redirect to the invitation-expired page.
+- The backend assigns the `counselor` role during account creation.
+
+The administrator can send invitations from the **Counselors** section of the admin dashboard.
 
 ## Testing
 
@@ -355,7 +435,7 @@ php config/test-connection.php
 
 Use [Postman](https://www.postman.com/) to test the application's API endpoints.
 
-Authentication, chat, counselor alerts, appointment scheduling, and other backend endpoints can be tested independently through HTTP requests.
+Authentication, admin account management, counselor invitations, chat, counselor alerts, appointment scheduling, and other backend endpoints can be tested independently through HTTP requests.
 
 ### Suggested Testing Flow
 
@@ -363,11 +443,15 @@ Authentication, chat, counselor alerts, appointment scheduling, and other backen
 2. Test AI-assisted conversations and chat history.
 3. Submit mood entries and verify their storage.
 4. Test the student consent and crisis alert workflow.
-5. Log in using a counselor account.
-6. Review and claim an active crisis alert.
-7. Schedule an emergency counseling appointment.
-8. Verify the appointment in PostgreSQL and the connected Google Calendar.
-9. Test Gmail API email delivery using the designated counselor account.
+5. Verify that eligible counselors receive crisis notification emails.
+6. Log in using a counselor account.
+7. Review and claim an active crisis alert.
+8. Schedule an emergency counseling appointment.
+9. Verify the appointment in PostgreSQL and the connected Google Calendar.
+10. Log in using the administrator account.
+11. Test student and counselor account management.
+12. Update administrator account settings.
+13. Send a counselor invitation and complete registration using the emailed link.
 
 ## Project Structure
 
@@ -383,31 +467,63 @@ campuspulse/
 ├── docs/
 ├── php/
 │   ├── api/
+│   │   ├── admin/
+│   │   │   ├── account-settings.php
+│   │   │   ├── account-status.php
+│   │   │   ├── accounts.php
+│   │   │   └── invite-counselor.php
 │   │   ├── appointments/
 │   │   ├── auth/
+│   │   │   ├── complete-counselor-registration.php
+│   │   │   ├── csrf.php
+│   │   │   ├── login.php
+│   │   │   ├── logout.php
+│   │   │   ├── me.php
+│   │   │   └── register.php
 │   │   ├── chat/
 │   │   ├── counselor/
 │   │   ├── crisis/
 │   │   ├── mood/
 │   │   └── preferences/
 │   ├── app/
+│   │   ├── api-bootstrap.php
+│   │   ├── api-response.php
+│   │   ├── auth.php
+│   │   ├── page-auth.php
+│   │   ├── request.php
+│   │   ├── test-api.php
+│   │   └── validation.php
 │   ├── scripts/
+│   │   └── clear-google-calendar.php
 │   └── services/
 │       ├── crisis/
+│       │   └── crisis-detection.php
 │       ├── email/
+│       │   └── email-service.php
 │       ├── gemini/
 │       └── google-calendar/
 ├── public/
 │   ├── assets/
 │   │   ├── css/
 │   │   └── javascript/
+│   │       ├── admin.js
+│   │       ├── auth.js
+│   │       ├── counselor-register.js
+│   │       └── jquery.js
 │   ├── components/
 │   ├── pages/
+│   │   ├── admin/
+│   │   │   └── dashboard.php
 │   │   ├── auth/
+│   │   │   ├── counselor-invite-expired.php
+│   │   │   ├── counselor-register.php
+│   │   │   ├── login.php
+│   │   │   └── register.php
 │   │   ├── counselor/
 │   │   └── student/
 │   └── index.php
 ├── storage/
+│   └── google-calendar/
 ├── .env.example
 ├── composer.json
 ├── composer.lock
@@ -422,20 +538,36 @@ campuspulse/
 | `config/` | Application and database configuration |
 | `db/` | Database initialization and seed scripts |
 | `docs/` | Project documentation |
-| `php/api/` | HTTP API endpoints grouped by feature |
-| `php/app/` | Shared backend application logic |
+| `php/api/admin/` | Administrator account management and invitation endpoints |
+| `php/api/appointments/` | Appointment-related API endpoints |
+| `php/api/auth/` | Authentication and counselor registration endpoints |
+| `php/api/chat/` | Chat and conversation API endpoints |
+| `php/api/counselor/` | Counselor-related API endpoints |
+| `php/api/crisis/` | Crisis alert and consent API endpoints |
+| `php/api/mood/` | Mood tracking and analytics API endpoints |
+| `php/api/preferences/` | User preference API endpoints |
+| `php/app/` | Shared backend application logic, authentication, validation, and API handling |
 | `php/scripts/` | Utility and maintenance scripts |
 | `php/services/` | External API and service integrations |
 | `public/` | Public-facing application files |
-| `public/assets/` | CSS, JavaScript, and frontend assets |
+| `public/assets/` | CSS and JavaScript frontend assets |
 | `public/components/` | Reusable frontend PHP components |
-| `public/pages/` | Student, counselor, and authentication pages |
+| `public/pages/admin/` | Administrator dashboard |
+| `public/pages/auth/` | Login, registration, and invitation pages |
+| `public/pages/counselor/` | Counselor portal pages |
+| `public/pages/student/` | Student portal pages |
 | `storage/` | Local application storage, including OAuth credentials and tokens |
-| `config/app.php` | Application configuration |
+| `config/app.php` | Application configuration, including the base application URL |
 | `config/database.php` | PostgreSQL connection configuration |
 | `config/test-connection.php` | Database connection test |
 | `db/init.sql` | Database initialization script |
 | `db/seed.sql` | Sample account and data seeding script |
+| `php/services/email/email-service.php` | Gmail API email delivery service |
+| `php/services/crisis/crisis-detection.php` | AI-assisted crisis detection |
+| `php/scripts/clear-google-calendar.php` | Clears previously synchronized CampusPulse calendar events |
+| `public/assets/javascript/admin.js` | Admin dashboard interactions and account management |
+| `public/assets/javascript/auth.js` | Authentication page interactions |
+| `public/assets/javascript/counselor-register.js` | Counselor invitation registration form handling |
 | `.env.example` | Environment configuration template |
 | `composer.json` | PHP dependency definitions |
 | `composer.lock` | Locked Composer dependency versions |
@@ -448,9 +580,10 @@ CampusPulse is developed with consideration for the principles of the Data Priva
 
 - Collect and process only information necessary for the application's intended purpose.
 - Handle student information responsibly.
-- Restrict student and counselor functionality according to their authenticated roles.
+- Restrict student, counselor, and administrator functionality according to authenticated roles.
 - Protect credentials, API keys, and OAuth tokens through local environment and storage configuration.
 - Use consent-based handling for crisis alerts.
+- Store invitation tokens as hashes rather than storing their raw values.
 - Avoid treating pseudonymization as complete anonymization.
 
 ## License
