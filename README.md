@@ -223,27 +223,70 @@ After configuring PostgreSQL and Google Calendar OAuth, open **PowerShell in the
 Run the entire script below directly in PowerShell:
 
 ```powershell
-# Clear CampusPulse events from Google Calendar
-Write-Host "`n[1/4] Clearing Google Calendar events..." -ForegroundColor Cyan
+# ==========================================================
+# CampusPulse — Database Reset and Seeding
+# ==========================================================
 
-php php/scripts/clear-google-calendar.php
+# Check whether the database exists
+Write-Host "`n[1/5] Checking CampusPulse database..." -ForegroundColor Cyan
+
+$databaseExists = psql -U postgres -d postgres -tAc "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'campuspulse');"
 
 if ($LASTEXITCODE -ne 0) {
-    throw "Google Calendar cleanup failed. Database reset was cancelled."
+    throw "Failed to check database existence."
+}
+
+$databaseExists = $databaseExists.Trim() -eq "t"
+
+# Check whether the database contains tables
+$tablesExist = $false
+
+if ($databaseExists) {
+    Write-Host "CampusPulse database exists." -ForegroundColor Green
+
+    $tableCount = psql -U postgres -d campuspulse -tAc "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';"
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to check existing database tables."
+    }
+
+    $tablesExist = [int]$tableCount.Trim() -gt 0
+}
+else {
+    Write-Host "CampusPulse database does not exist. Skipping cleanup." -ForegroundColor Yellow
+}
+
+# Clear existing Google Calendar events if tables exist
+if ($tablesExist) {
+    Write-Host "`n[2/5] Clearing Google Calendar events..." -ForegroundColor Cyan
+
+    php php/scripts/clear-google-calendar.php
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Google Calendar cleanup failed. Database reset was cancelled."
+    }
+}
+else {
+    Write-Host "`n[2/5] No existing tables found. Skipping Google Calendar cleanup." -ForegroundColor Yellow
 }
 
 # Generate password hashes using PHP
-Write-Host "`n[2/4] Generating password hashes..." -ForegroundColor Cyan
+Write-Host "`n[3/5] Generating password hashes..." -ForegroundColor Cyan
 
 $passwordHash = php -r "echo password_hash('password123', PASSWORD_DEFAULT);"
+
+if ($LASTEXITCODE -ne 0 -or !$passwordHash) {
+    throw "Failed to generate student password hash."
+}
+
 $adminPasswordHash = php -r "echo password_hash('admin@password123', PASSWORD_DEFAULT);"
 
-if ($LASTEXITCODE -ne 0 -or !$passwordHash -or !$adminPasswordHash) {
-    throw "Failed to generate password hashes."
+if ($LASTEXITCODE -ne 0 -or !$adminPasswordHash) {
+    throw "Failed to generate admin password hash."
 }
 
 # Reset CampusPulse database
-Write-Host "`n[3/4] Resetting CampusPulse database..." -ForegroundColor Cyan
+Write-Host "`n[4/5] Initializing CampusPulse database..." -ForegroundColor Cyan
 
 psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f db/init.sql
 
@@ -252,7 +295,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # Seed test accounts and sample data
-Write-Host "`n[4/4] Seeding CampusPulse database..." -ForegroundColor Cyan
+Write-Host "`n[5/5] Seeding CampusPulse database..." -ForegroundColor Cyan
 
 psql -U postgres -d campuspulse `
     -v ON_ERROR_STOP=1 `
