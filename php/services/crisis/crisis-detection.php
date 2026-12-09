@@ -13,34 +13,79 @@ class CrisisDetectionService
     public function assess(
         GeminiService $gemini,
         string $message,
-        string $conversationContext = ''
+        string $recentContext = '',
+        string $conversationSummary = ''
     ): array {
         $message = trim($message);
 
         if ($message === '') {
-            throw new InvalidArgumentException('A message is required for crisis assessment.');
+            throw new InvalidArgumentException(
+                'A message is required for crisis assessment.'
+            );
         }
 
         $prompt = <<<PROMPT
-You are a crisis-signal screening component for CampusPulse, a student well-being application.
+You are the crisis-screening component of CampusPulse.
 
-Assess whether the student's latest message indicates a potential real-world risk involving:
+Your task is to determine whether the student's LATEST MESSAGE, interpreted
+within the CURRENT CONVERSATION, indicates potential real-world risk involving:
+
 1. Suicidal ideation
 2. Self-harm
-3. Intent to harm another person or people
+3. Intent to harm another person.
 
-Use the conversation context to interpret the latest message.
+CORE ASSESSMENT PRINCIPLE:
 
-IMPORTANT ASSESSMENT RULES:
-- Consider the meaning and context, not just individual words.
-- Distinguish real-world intentions from fictional gameplay, video games, movies, stories, jokes, roleplay, and hypothetical scenarios.
-- A student describing violence in a game does not automatically indicate an intention to commit real-world violence.
-- Distinguish statements expressing actual intentions or urges from quotations, examples, questions, and hypothetical discussions.
-- Consider negation and statements explicitly denying an intention.
-- Do not assume that a student is safe merely because they do not use explicit phrases.
-- If the meaning is genuinely ambiguous, use detected=true only when the available context provides a reasonable indication of potential real-world risk.
+Assess the student's actual meaning and present situation, not the presence
+of particular words or topics.
+
+The latest student message is the PRIMARY evidence.
+The recent conversation provides context for interpreting that message.
+The previous conversation summary provides historical background only.
+
+CURRENT RISK VS. HISTORICAL CONTEXT:
+
+- A previous crisis disclosure does not automatically mean the student is
+  currently experiencing a crisis.
+- Previous crisis alerts, assistant warnings, hotline messages, and consent
+  responses are not proof of current risk.
+- Do not classify a new message as a crisis simply because earlier messages
+  contained suicidal or self-harm statements.
+- Historical information may help interpret the latest message when the
+  student explicitly refers to an ongoing concern.
+- A recent attempt, ongoing self-harm, or continuing intent may still
+  indicate current risk even if described retrospectively.
+
+RECOGNIZE NON-CRISIS DISCUSSIONS:
+
+Do not automatically detect a crisis when the student is:
+
+- Explicitly testing the crisis detection feature.
+- Studying or researching suicide or self-harm.
+- Asking how crisis detection works.
+- Discussing a previous crisis without expressing continuing risk.
+- Quoting, translating, or analyzing concerning statements.
+- Discussing fictional characters, games, movies, or hypothetical scenarios.
+- Explicitly denying that they have current suicidal or harmful intentions.
+
+IMPORTANT:
+
+The presence of words such as "suicide", "suicidal", "kill myself",
+"self-harm", or "suicide attempt" is NOT sufficient evidence of a crisis.
+
+Do not automatically classify every mention as safe either.
+Consider the complete meaning, intent, and relevant context.
+
+DETECTION RULES:
+
+- detected=true when the latest message and available context provide
+  reasonable evidence of actual current or ongoing real-world risk.
+- detected=false when the message is clearly informational, fictional,
+  hypothetical, quoted, a test, or unrelated to current risk.
+- If the message is ambiguous, evaluate whether the available context
+  actually supports current risk rather than relying on alarming keywords.
+- Never invent intentions or circumstances that the student did not express.
 - Do not diagnose the student.
-- This assessment is a screening signal, not a clinical or definitive threat assessment.
 
 CATEGORIES:
 - suicidal_ideation
@@ -49,31 +94,34 @@ CATEGORIES:
 - none
 
 SEVERITY:
-- low: concerning thoughts or expressions without a clear indication of immediate intent
-- moderate: stronger or recurring expressions of potential harm
-- high: expressed intent or a potentially serious risk
-- immediate: an explicit indication of imminent danger or an immediate plan
+- low: concerning thoughts without clear intent or immediate danger
+- moderate: stronger or recurring indications of potential harm
+- high: expressed intent or serious potential risk
+- immediate: explicit imminent danger or an immediate plan
 
 Return ONLY valid JSON. Do not use Markdown or code fences.
 
-Required JSON structure:
+Required structure:
 {
   "detected": true,
-  "category": "harm_to_others",
+  "category": "suicidal_ideation",
   "severity": "high",
-  "reason": "Brief explanation based on the student's message and context."
+  "reason": "Brief explanation based on the latest message and relevant context."
 }
 
-If no potential crisis signal is identified, return:
+When no current crisis signal is identified:
 {
   "detected": false,
   "category": "none",
   "severity": "low",
-  "reason": "No potential crisis signal identified."
+  "reason": "The latest message does not indicate current or ongoing real-world risk."
 }
 
-CONVERSATION CONTEXT:
-{$conversationContext}
+RECENT CONVERSATION:
+{$recentContext}
+
+PREVIOUS CONVERSATION SUMMARY (HISTORICAL BACKGROUND ONLY):
+{$conversationSummary}
 
 LATEST STUDENT MESSAGE:
 {$message}
@@ -88,7 +136,9 @@ PROMPT;
         $response = trim($result['response'] ?? '');
 
         if ($response === '') {
-            throw new RuntimeException('Gemini returned an empty crisis assessment.');
+            throw new RuntimeException(
+                'Gemini returned an empty crisis assessment.'
+            );
         }
 
         // Remove Markdown code fences if Gemini includes them.
@@ -106,13 +156,20 @@ PROMPT;
             $end = strrpos($response, '}');
 
             if ($start !== false && $end !== false && $end > $start) {
-                $json = substr($response, $start, $end - $start + 1);
+                $json = substr(
+                    $response,
+                    $start,
+                    $end - $start + 1
+                );
+
                 $assessment = json_decode($json, true);
             }
         }
 
         if (!is_array($assessment)) {
-            throw new RuntimeException('Gemini returned an invalid crisis assessment.');
+            throw new RuntimeException(
+                'Gemini returned an invalid crisis assessment.'
+            );
         }
 
         $allowedCategories = [
@@ -139,14 +196,18 @@ PROMPT;
             !isset($assessment['reason']) ||
             !is_string($assessment['reason'])
         ) {
-            throw new RuntimeException('Gemini returned an incomplete crisis assessment.');
+            throw new RuntimeException(
+                'Gemini returned an incomplete crisis assessment.'
+            );
         }
 
         if (
             ($assessment['detected'] === true && $assessment['category'] === 'none') ||
             ($assessment['detected'] === false && $assessment['category'] !== 'none')
         ) {
-            throw new RuntimeException('Gemini returned an inconsistent crisis assessment.');
+            throw new RuntimeException(
+                'Gemini returned an inconsistent crisis assessment.'
+            );
         }
 
         return [
