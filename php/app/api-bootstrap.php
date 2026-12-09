@@ -1,5 +1,7 @@
-
 <?php
+if (ob_get_level() === 0) {
+    ob_start();
+}
 
 // Prevent PHP errors from appearing in API responses.
 ini_set('display_errors', '0');
